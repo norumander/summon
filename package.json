@@ -1,0 +1,21 @@
+{
+	"name": "summon-monorepo",
+	"private": true,
+	"scripts": {
+		"build": "pnpm -r build",
+		"test": "pnpm -r test",
+		"test:watch": "pnpm -r test:watch",
+		"test:coverage": "pnpm -r test:coverage",
+		"lint": "biome check .",
+		"lint:fix": "biome check --write .",
+		"format": "biome format --write .",
+		"dev": "pnpm --filter summon dev"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "^1.9.0"
+	},
+	"packageManager": "pnpm@9.15.0",
+	"engines": {
+		"node": ">=20"
+	}
+}
