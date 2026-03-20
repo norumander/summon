@@ -2,7 +2,7 @@
 
 ## Current Focus
 
-Server layer: database schema (TASK-011), Fastify setup with auth middleware (TASK-012), REST API routes (TASK-013).
+Client state and persistence: Zustand store (TASK-015), IndexedDB persistence (TASK-016), sync queue (TASK-017).
 
 ## Tasks
 
@@ -155,7 +155,7 @@ Server layer: database schema (TASK-011), Fastify setup with auth middleware (TA
 ### Server
 
 #### TASK-011: Database schema and Drizzle setup
-- **Status:** TODO
+- **Status:** DONE (2026-03-20)
 - **Priority:** P0
 - **Description:** Set up Drizzle ORM with PostgreSQL. Define schema for all 5 entities: User, IdentityProvider, StudentProgress, Session, AnswerLog, SRSEntry. Create migration files. Verify schema matches PRD §Data Model exactly.
 - **Acceptance Criteria:**
@@ -169,7 +169,7 @@ Server layer: database schema (TASK-011), Fastify setup with auth middleware (TA
 - **Notes:** Stories: STORY-015, STORY-020.
 
 #### TASK-012: Fastify server setup and auth middleware
-- **Status:** TODO
+- **Status:** DONE (2026-03-20)
 - **Priority:** P0
 - **Description:** Set up Fastify with plugin architecture. Implement pluggable auth middleware (strategy pattern, V1: Google token verification). HttpOnly cookie session management. JWT with 1-hour expiry, 7-day refresh token. Max 5 concurrent sessions per user.
 - **Acceptance Criteria:**
@@ -185,7 +185,7 @@ Server layer: database schema (TASK-011), Fastify setup with auth middleware (TA
 - **Notes:** Stories: STORY-001, STORY-003. DS-1 and DS-2 are golden.
 
 #### TASK-013: REST API routes
-- **Status:** TODO
+- **Status:** DONE (2026-03-20)
 - **Priority:** P0
 - **Description:** Implement all 7 REST endpoints: POST /auth/google, POST /auth/logout, GET /auth/session, PUT /users/me/profile, GET /game/state, POST /game/sync, GET /health. Request validation via Zod schemas. Error envelope: `{ success, error?: { code, message } }`.
 - **Acceptance Criteria:**
@@ -202,7 +202,7 @@ Server layer: database schema (TASK-011), Fastify setup with auth middleware (TA
 - **Notes:** Stories: STORY-001, STORY-003, STORY-019, STORY-020.
 
 #### TASK-014: Server validation engine
-- **Status:** TODO
+- **Status:** DONE (2026-03-20)
 - **Priority:** P1
 - **Description:** Implement server-side event replay and validation. The server replays client-submitted event batches against its own answer log using the same deterministic mastery computation logic. Confirms or corrects mastery decisions. Flags inconsistencies.
 - **Acceptance Criteria:**
