@@ -2,14 +2,14 @@
 
 ## Current Focus
 
-Scaffold project structure, install dependencies, configure tooling. (Phase 2)
+Server layer: database schema (TASK-011), Fastify setup with auth middleware (TASK-012), REST API routes (TASK-013).
 
 ## Tasks
 
 ### Foundation
 
 #### TASK-001: Monorepo scaffold and tooling
-- **Status:** TODO
+- **Status:** DONE (2026-03-20)
 - **Priority:** P0
 - **Description:** Set up pnpm workspace with `packages/pixi-engine` and `packages/summon`. Configure TypeScript (strict), Biome, Vitest. Create root `pnpm-workspace.yaml`, root `tsconfig.json`, and per-package configs. Verify `pnpm install`, `pnpm test` (zero tests), and `pnpm lint` all succeed.
 - **Acceptance Criteria:**
@@ -23,7 +23,7 @@ Scaffold project structure, install dependencies, configure tooling. (Phase 2)
 - **Notes:** AR-1 lint rule is a golden requirement. Must be in place from day one. Stories: STORY-021.
 
 #### TASK-002: Shared types, enums, and tier configuration
-- **Status:** TODO
+- **Status:** DONE (2026-03-20)
 - **Priority:** P0
 - **Description:** Define all shared TypeScript types in `packages/summon/src/shared/`: operation types, tier enum, error correction steps, room types, answer position, game event schemas (Zod), tier configuration objects, card types. These are the foundation every other module depends on.
 - **Acceptance Criteria:**
@@ -38,7 +38,7 @@ Scaffold project structure, install dependencies, configure tooling. (Phase 2)
 - **Notes:** Stories: STORY-010, STORY-016. Tier configs are data — no hardcoded logic.
 
 #### TASK-003: Problem generator
-- **Status:** TODO
+- **Status:** DONE (2026-03-20)
 - **Priority:** P0
 - **Description:** Implement the client-side problem generator as a pure TypeScript module. Takes a learning state snapshot as input, returns a card. Stateless. Enforces tier gating (DI-5), operand ordering within tiers, no repeats within a hand, max 4 appearances per session (unless forced by EC).
 - **Acceptance Criteria:**
@@ -54,7 +54,7 @@ Scaffold project structure, install dependencies, configure tooling. (Phase 2)
 - **Notes:** Stories: STORY-010. DI-5 is golden. This is the most pedagogy-critical module.
 
 #### TASK-004: Error correction state machine
-- **Status:** TODO
+- **Status:** DONE (2026-03-20)
 - **Priority:** P0
 - **Description:** Implement the three-step error correction protocol (model → test → delayed test) as a pure TypeScript state machine. Track EC state per problem instance. Enforce that the sequence cannot be shortened, skipped, or reordered (DI-3).
 - **Acceptance Criteria:**
@@ -67,7 +67,7 @@ Scaffold project structure, install dependencies, configure tooling. (Phase 2)
 - **Notes:** Stories: STORY-011. DI-3 is golden. 100% coverage required per PRD.
 
 #### TASK-005: Mastery computation and tier advancement
-- **Status:** TODO
+- **Status:** DONE (2026-03-20)
 - **Priority:** P0
 - **Description:** Implement the compound mastery gate: rolling accuracy (85% on last 20 problems of tier, cross-session) AND run star threshold (single run). Implement regression detection (accuracy < 70% over 10 consecutive problems on mastered tier).
 - **Acceptance Criteria:**
@@ -82,7 +82,7 @@ Scaffold project structure, install dependencies, configure tooling. (Phase 2)
 - **Notes:** Stories: STORY-014. DI-4 is golden.
 
 #### TASK-006: Draw priority algorithm
-- **Status:** TODO
+- **Status:** DONE (2026-03-20)
 - **Priority:** P0
 - **Description:** Implement the card draw priority system that determines which card to draw when filling hand slots. Priority order: (0) shape satisfaction (dormant Tiers 1–2), (1) error correction queue, (2) high-mistake problems, (3) distributed practice/SRS dues, (4) massed practice with draw floor, (5) current tier standard.
 - **Acceptance Criteria:**
@@ -96,7 +96,7 @@ Scaffold project structure, install dependencies, configure tooling. (Phase 2)
 - **Notes:** Stories: STORY-012, STORY-013. This integrates with EC (TASK-004) and SRS (TASK-007).
 
 #### TASK-007: SRS scheduler
-- **Status:** TODO
+- **Status:** DONE (2026-03-20)
 - **Priority:** P1
 - **Description:** Implement spaced repetition scheduling for mastered skills. Parameterizable review intervals. Session-start catch-up logic (max 8 overdue items, reset items overdue >14 days). Maintenance rate ~1 in 8 problems.
 - **Acceptance Criteria:**
@@ -110,7 +110,7 @@ Scaffold project structure, install dependencies, configure tooling. (Phase 2)
 - **Notes:** Stories: STORY-013.
 
 #### TASK-008: Combat logic
-- **Status:** TODO
+- **Status:** DONE (2026-03-20)
 - **Priority:** P0
 - **Description:** Implement turn-based combat: energy system (3 per turn, 1 cost per card in V1), hand management (5-card limit, persist across turns), damage calculation (full vs half for shape matching), enemy HP, star awards per room type. No HP on hero. No lose state.
 - **Acceptance Criteria:**
@@ -126,7 +126,7 @@ Scaffold project structure, install dependencies, configure tooling. (Phase 2)
 - **Notes:** Stories: STORY-006, STORY-007, STORY-008. DI-7 is golden.
 
 #### TASK-009: Run map generation
-- **Status:** TODO
+- **Status:** DONE (2026-03-20)
 - **Priority:** P1
 - **Description:** Implement client-side run map generation from tier config and seeded RNG. 6-node linear map: 4 standard fights, 2 `?` rooms, 1 boss. 2 branch points that reconverge. Left = fight, right = `?` room. Seed included in session_start event.
 - **Acceptance Criteria:**
@@ -140,7 +140,7 @@ Scaffold project structure, install dependencies, configure tooling. (Phase 2)
 - **Notes:** Stories: STORY-004, STORY-005.
 
 #### TASK-010: Massed practice block
-- **Status:** TODO
+- **Status:** DONE (2026-03-20)
 - **Priority:** P1
 - **Description:** Implement massed practice: when a new tier unlocks, a concentrated block of minimum 8 problems triggers. Draw floor guarantees ≥2 of 5 draws are massed practice. Block may span encounters but must complete within the session. Incomplete blocks carry over at highest priority.
 - **Acceptance Criteria:**
