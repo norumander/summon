@@ -2,7 +2,7 @@
 
 ## Current Focus
 
-Client state and persistence: Zustand store (TASK-015), IndexedDB persistence (TASK-016), sync queue (TASK-017).
+Client UI: React app shell + routing (TASK-018), then battle screen and answer overlay.
 
 ## Tasks
 
@@ -218,7 +218,7 @@ Client state and persistence: Zustand store (TASK-015), IndexedDB persistence (T
 ### Client — State & Persistence
 
 #### TASK-015: Zustand store
-- **Status:** TODO
+- **Status:** DONE (2026-03-20)
 - **Priority:** P0
 - **Description:** Implement the runtime Zustand store with all game state: current session, hand, energy, enemy state, star count, mastery state, error correction queue, draw state. Serializable. Supports optimistic updates with server reconciliation.
 - **Acceptance Criteria:**
@@ -231,7 +231,7 @@ Client state and persistence: Zustand store (TASK-015), IndexedDB persistence (T
   - [ ] Draw state (massed practice counter, EC counters)
 
 #### TASK-016: IndexedDB persistence layer
-- **Status:** TODO
+- **Status:** DONE (2026-03-20)
 - **Priority:** P0
 - **Description:** Implement IndexedDB persistence using the `idb` library. Store answer log entries, session records, mastery state, SRS queue. Every answer event must write to IndexedDB before the next card can be played (zero-loss guarantee). Sync queue is append-only and durable across browser restarts.
 - **Acceptance Criteria:**
@@ -244,7 +244,7 @@ Client state and persistence: Zustand store (TASK-015), IndexedDB persistence (T
 - **Notes:** Stories: STORY-018, STORY-019, STORY-020. DS-3 is golden.
 
 #### TASK-017: Sync queue and network manager
-- **Status:** TODO
+- **Status:** DONE (2026-03-20)
 - **Priority:** P1
 - **Description:** Implement the sync queue that accumulates game events and drains automatically when online. Online: near-real-time batches. Offline: accumulate and batch on reconnect. Exponential backoff on failure. Subtle sync status indicator (online/synced, online/syncing, offline/pending).
 - **Acceptance Criteria:**
