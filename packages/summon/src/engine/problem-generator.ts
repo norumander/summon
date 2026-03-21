@@ -31,13 +31,13 @@ function randInt(min: number, max: number): number {
 
 /**
  * Random integer biased away from 0.
- * If min is 0 and range is > 1, 0 only appears ~15% of the time
- * instead of uniformly. Keeps 0 in the mix but reduces prevalence.
+ * 0 only appears ~5% of the time — it's pedagogically valid but
+ * shouldn't dominate the card hand.
  */
 function biasedRandInt(min: number, max: number): number {
 	if (min > 0 || max <= 0 || max - min < 1) return randInt(min, max);
-	// 85% of the time, pick from [1, max]; 15% of the time, pick 0
-	if (Math.random() < 0.85) return randInt(1, max);
+	// 95% of the time, pick from [1, max]; 5% chance of 0
+	if (Math.random() < 0.95) return randInt(1, max);
 	return 0;
 }
 

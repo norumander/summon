@@ -55,9 +55,9 @@ export const TIER_CONFIGS: Record<Tier, TierConfig> = {
 	[Tier.ADDITION_BASIC]: {
 		tier: Tier.ADDITION_BASIC,
 		operationType: OperationType.ADD_BASIC,
-		minOperandA: 0,
+		minOperandA: 1,
 		maxOperandA: 10,
-		minOperandB: 0,
+		minOperandB: 1,
 		maxOperandB: 10,
 		answerPosition: AnswerPosition.RESULT,
 		preskillTiers: [],
@@ -106,10 +106,10 @@ export const TIER_CONFIGS: Record<Tier, TierConfig> = {
 	[Tier.SUBTRACTION_BASIC]: {
 		tier: Tier.SUBTRACTION_BASIC,
 		operationType: OperationType.SUB_BASIC,
-		minOperandA: 1,
+		minOperandA: 2,
 		maxOperandA: 10,
-		minOperandB: 0,
-		maxOperandB: 10,
+		minOperandB: 1,
+		maxOperandB: 9,
 		answerPosition: AnswerPosition.RESULT,
 		preskillTiers: [Tier.ADDITION_BASIC, Tier.ADDITION_ADVANCED, Tier.MISSING_ADDEND],
 		damageOnCorrect: 3,
@@ -145,9 +145,9 @@ export const TIER_CONFIGS: Record<Tier, TierConfig> = {
 	[Tier.MIXED]: {
 		tier: Tier.MIXED,
 		operationType: OperationType.MIXED,
-		minOperandA: 0,
+		minOperandA: 1,
 		maxOperandA: 18,
-		minOperandB: 0,
+		minOperandB: 1,
 		maxOperandB: 18,
 		answerPosition: AnswerPosition.RESULT,
 		preskillTiers: [
