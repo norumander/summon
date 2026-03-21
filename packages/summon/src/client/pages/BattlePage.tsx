@@ -191,7 +191,6 @@ export function BattlePage() {
 			const isLastMap = currentMapIndex >= 2;
 			const nextMapInfo = !isLastMap ? ascension.maps[currentMapIndex + 1] : null;
 			const starsPossible = useGameStore.getState().starsPossible;
-			const completedCount = runMap.nodes.filter((n) => n.completed).length;
 
 			return (
 				<div
@@ -243,13 +242,19 @@ export function BattlePage() {
 							</span>
 						</div>
 						<div style={{ display: "flex", justifyContent: "space-between" }}>
-							<span style={{ color: "var(--color-text-muted)" }}>Encounters</span>
+							<span style={{ color: "var(--color-text-muted)" }}>Fights</span>
 							<span style={{ fontWeight: 600 }}>
-								{completedCount} / {runMap.nodes.length}
+								{runMap.nodes.filter((n) => n.completed && n.type === "fight").length} ⚔️
 							</span>
 						</div>
 						<div style={{ display: "flex", justifyContent: "space-between" }}>
-							<span style={{ color: "var(--color-text-muted)" }}>Map Progress</span>
+							<span style={{ color: "var(--color-text-muted)" }}>Mystery Rooms</span>
+							<span style={{ fontWeight: 600 }}>
+								{runMap.nodes.filter((n) => n.completed && n.type === "mystery").length} ❓
+							</span>
+						</div>
+						<div style={{ display: "flex", justifyContent: "space-between" }}>
+							<span style={{ color: "var(--color-text-muted)" }}>Map</span>
 							<span style={{ fontWeight: 600 }}>{currentMapIndex + 1} / 3</span>
 						</div>
 					</div>
@@ -357,7 +362,8 @@ export function BattlePage() {
 		}
 
 		// Non-boss fight complete
-		const completedCount = runMap.nodes.filter((n) => n.completed).length;
+		const fightsCleared = runMap.nodes.filter((n) => n.completed && n.type === "fight").length;
+		const mysteriesCleared = runMap.nodes.filter((n) => n.completed && n.type === "mystery").length;
 		return (
 			<div
 				style={{
@@ -380,8 +386,9 @@ export function BattlePage() {
 						★ +{lastEncounterStats.starsEarned}
 					</div>
 				)}
-				<div style={{ color: "var(--color-text-muted)" }}>
-					{completedCount} / {runMap.nodes.length} encounters cleared
+				<div style={{ color: "var(--color-text-muted)", display: "flex", gap: "var(--space-lg)" }}>
+					<span>{fightsCleared} ⚔️ Fights</span>
+					{mysteriesCleared > 0 && <span>{mysteriesCleared} ❓ Mystery</span>}
 				</div>
 				<button
 					type="button"
