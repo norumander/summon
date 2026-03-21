@@ -48,6 +48,11 @@ export interface GameStoreState {
 	session: SessionState | null;
 	runMap: RunMap | null;
 
+	// Ascension
+	selectedAscensionId: number;
+	currentMapIndex: number; // 0, 1, or 2 within the ascension
+	clearedAscensionIds: number[];
+
 	// Combat (single-card flow — ADR-006)
 	enemyHp: number;
 	enemyMaxHp: number;
@@ -136,6 +141,11 @@ export interface GameStoreActions {
 	advanceToNode: (nodeId: number) => void;
 	goToMap: () => void;
 
+	// Ascension
+	selectAscension: (id: number) => void;
+	advanceMap: () => void;
+	clearAscension: (id: number) => void;
+
 	// Sync
 	setSyncStatus: (status: SyncStatus) => void;
 	setPendingEventCount: (count: number) => void;
@@ -156,6 +166,10 @@ const initialState: GameStoreState = {
 	progress: null,
 	session: null,
 	runMap: null,
+
+	selectedAscensionId: 1,
+	currentMapIndex: 0,
+	clearedAscensionIds: [],
 
 	enemyHp: 0,
 	enemyMaxHp: 0,
@@ -334,6 +348,15 @@ export const useGameStore = create<GameStoreState & GameStoreActions>((set) => (
 		})),
 
 	setHintedCards: (indices) => set({ hintedCardIndices: indices }),
+
+	selectAscension: (id) => set({ selectedAscensionId: id, currentMapIndex: 0 }),
+	advanceMap: () => set((state) => ({ currentMapIndex: state.currentMapIndex + 1 })),
+	clearAscension: (id) =>
+		set((state) => ({
+			clearedAscensionIds: state.clearedAscensionIds.includes(id)
+				? state.clearedAscensionIds
+				: [...state.clearedAscensionIds, id],
+		})),
 
 	setSyncStatus: (status) => set({ syncStatus: status }),
 	setPendingEventCount: (count) => set({ pendingEventCount: count }),

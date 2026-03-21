@@ -1,16 +1,27 @@
 /**
  * Run Map Generation
  *
- * Generates a 3-node linear map: 2 standard fights + 1 boss.
- * Shorter runs (3 levels per run) with ascension levels for complexity.
+ * Each map is a 7-node structure with branches:
+ *   Node 0: fight
+ *   Node 1: fight (left branch) | Node 2: mystery (right branch)
+ *   Node 3: fight (reconverge)
+ *   Node 4: fight (left branch) | Node 5: mystery (right branch)
+ *   Node 6: boss
+ *
+ * An ascension consists of 3 maps played in sequence.
+ * The ascension level determines tier/operations per map.
+ *
  * Deterministic: same seed + tier → same map.
  */
 
-import { type MapNode, type RunMap, TIER_CONFIGS, type Tier } from "../shared/index.js";
+import {
+	MYSTERY_ROOM_HP_MULTIPLIER,
+	type MapNode,
+	type RunMap,
+	TIER_CONFIGS,
+	type Tier,
+} from "../shared/index.js";
 
-/**
- * Simple seeded PRNG (mulberry32).
- */
 function createSeededRNG(seed: string): () => number {
 	let h = 0;
 	for (let i = 0; i < seed.length; i++) {
@@ -30,48 +41,87 @@ function seededRandInt(rng: () => number, min: number, max: number): number {
 }
 
 /**
- * Generate a 3-node run map: Fight → Fight → Boss
+ * Generate a single 7-node branching map.
  *
- * Ascension level scales enemy HP:
- *   Ascension 0: base HP
- *   Ascension 1+: HP * (1 + ascension * 0.2)
+ * @param seed - Deterministic seed
+ * @param tier - Tier for HP calibration
+ * @param hpScale - Multiplier for enemy HP (ascension scaling)
  */
-export function generateRunMap(seed: string, tier: Tier, ascension = 0): RunMap {
+export function generateRunMap(seed: string, tier: Tier, hpScale = 1): RunMap {
 	const rng = createSeededRNG(seed);
 	const config = TIER_CONFIGS[tier];
 	const [standardMinHp, standardMaxHp] = config.standardEnemyHp;
 	const [bossMinHp, bossMaxHp] = config.bossEnemyHp;
 
-	const hpScale = 1 + ascension * 0.2;
-	const scaleHp = (hp: number) => Math.round(hp * hpScale);
+	const scale = (hp: number) => Math.round(hp * hpScale);
 
 	const nodes: MapNode[] = [];
 
-	// Node 0: Fight 1
+	// Node 0: opening fight
 	nodes.push({
 		id: 0,
 		type: "fight",
-		enemyHp: scaleHp(seededRandInt(rng, standardMinHp, standardMaxHp)),
+		enemyHp: scale(seededRandInt(rng, standardMinHp, standardMaxHp)),
 		shapePattern: null,
-		nextNodes: [1],
+		nextNodes: [1, 2],
 		completed: false,
 	});
 
-	// Node 1: Fight 2
+	// Branch 1: fight (left) and mystery (right)
 	nodes.push({
 		id: 1,
 		type: "fight",
-		enemyHp: scaleHp(seededRandInt(rng, standardMinHp, standardMaxHp)),
+		enemyHp: scale(seededRandInt(rng, standardMinHp, standardMaxHp)),
 		shapePattern: null,
-		nextNodes: [2],
+		nextNodes: [3],
 		completed: false,
 	});
 
-	// Node 2: Boss
+	const mystery1BaseHp = seededRandInt(rng, standardMinHp, standardMaxHp);
 	nodes.push({
 		id: 2,
+		type: "mystery",
+		enemyHp: scale(Math.round(mystery1BaseHp * MYSTERY_ROOM_HP_MULTIPLIER)),
+		shapePattern: null,
+		nextNodes: [3],
+		completed: false,
+	});
+
+	// Node 3: reconverge fight
+	nodes.push({
+		id: 3,
+		type: "fight",
+		enemyHp: scale(seededRandInt(rng, standardMinHp, standardMaxHp)),
+		shapePattern: null,
+		nextNodes: [4, 5],
+		completed: false,
+	});
+
+	// Branch 2: fight (left) and mystery (right)
+	nodes.push({
+		id: 4,
+		type: "fight",
+		enemyHp: scale(seededRandInt(rng, standardMinHp, standardMaxHp)),
+		shapePattern: null,
+		nextNodes: [6],
+		completed: false,
+	});
+
+	const mystery2BaseHp = seededRandInt(rng, standardMinHp, standardMaxHp);
+	nodes.push({
+		id: 5,
+		type: "mystery",
+		enemyHp: scale(Math.round(mystery2BaseHp * MYSTERY_ROOM_HP_MULTIPLIER)),
+		shapePattern: null,
+		nextNodes: [6],
+		completed: false,
+	});
+
+	// Node 6: boss
+	nodes.push({
+		id: 6,
 		type: "boss",
-		enemyHp: scaleHp(seededRandInt(rng, bossMinHp, bossMaxHp)),
+		enemyHp: scale(seededRandInt(rng, bossMinHp, bossMaxHp)),
 		shapePattern: null,
 		nextNodes: [],
 		completed: false,
