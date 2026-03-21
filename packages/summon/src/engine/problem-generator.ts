@@ -30,6 +30,18 @@ function randInt(min: number, max: number): number {
 }
 
 /**
+ * Random integer biased away from 0.
+ * If min is 0 and range is > 1, 0 only appears ~15% of the time
+ * instead of uniformly. Keeps 0 in the mix but reduces prevalence.
+ */
+function biasedRandInt(min: number, max: number): number {
+	if (min > 0 || max <= 0 || max - min < 1) return randInt(min, max);
+	// 85% of the time, pick from [1, max]; 15% of the time, pick 0
+	if (Math.random() < 0.85) return randInt(1, max);
+	return 0;
+}
+
+/**
  * Get the list of tiers the student can draw problems from.
  * Respects preskill gating (DI-5): a tier is available only if all its preskills are mastered.
  */
@@ -77,13 +89,14 @@ function selectTier(availableTiers: Tier[], activeTier: Tier): Tier {
 /**
  * Generate operands for a given tier configuration.
  * Enforces that results stay within the tier's valid range.
+ * Biases away from 0 — only ~15% chance of picking 0 when it's in range.
  */
 function generateOperands(config: TierConfig): { operandA: number; operandB: number } {
 	const maxAttempts = 100;
 
 	for (let attempt = 0; attempt < maxAttempts; attempt++) {
-		const operandA = randInt(config.minOperandA, config.maxOperandA);
-		const operandB = randInt(config.minOperandB, config.maxOperandB);
+		const operandA = biasedRandInt(config.minOperandA, config.maxOperandA);
+		const operandB = biasedRandInt(config.minOperandB, config.maxOperandB);
 
 		// Validate based on operation type
 		switch (config.operationType) {
