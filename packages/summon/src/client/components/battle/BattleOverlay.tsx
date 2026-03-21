@@ -18,9 +18,9 @@ import {
 } from "../../../shared/index.js";
 import { type AnswerResult, useGameStore } from "../../state/game-store.js";
 import { AnswerOverlay } from "./AnswerOverlay.js";
+import { triggerBattleAnim } from "./BattleScene.js";
 import { CardHand } from "./CardHand.js";
 import { EndTurnButton } from "./EndTurnButton.js";
-import { EnemyDisplay } from "./EnemyDisplay.js";
 import { EnergyPips } from "./EnergyPips.js";
 import { StarCounter } from "./StarCounter.js";
 
@@ -109,7 +109,7 @@ export function BattleOverlay() {
 				enemyDefeated: state.enemyHp - damage <= 0,
 			};
 
-			// Apply result
+			// Apply result to store
 			state.applyAnswerResult(result);
 
 			// Remove played card from hand
@@ -118,12 +118,27 @@ export function BattleOverlay() {
 				store.getState().removeCardFromHand(cardIndex);
 			}
 
-			// Check enemy defeat
-			if (result.enemyDefeated) {
-				setTimeout(() => {
-					store.getState().completeCurrentNode();
-				}, 600);
+			// Show floating damage number
+			if (isCorrect && damage > 0) {
+				const showDamage = (window as Record<string, unknown>).__showDamage as
+					| ((v: number) => void)
+					| undefined;
+				showDamage?.(damage);
 			}
+
+			// Play animations
+			(async () => {
+				if (isCorrect) {
+					await triggerBattleAnim("hero-attack");
+					await triggerBattleAnim("enemy-hit");
+					if (result.enemyDefeated) {
+						await triggerBattleAnim("enemy-defeat");
+						store.getState().completeCurrentNode();
+					}
+				} else {
+					await triggerBattleAnim("hero-ouch");
+				}
+			})();
 		},
 		[store],
 	);
@@ -153,7 +168,6 @@ export function BattleOverlay() {
 	return (
 		<>
 			<StarCounter />
-			<EnemyDisplay />
 			<EnergyPips />
 			<CardHand />
 			<EndTurnButton onEndTurn={handleEndTurn} />

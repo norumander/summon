@@ -10,6 +10,7 @@ import { generateRunMap } from "../../engine/run-map.js";
 import { type StudentProgressState, TIER_CONFIGS, Tier } from "../../shared/index.js";
 import { RunMapView } from "../components/RunMapView.js";
 import { BattleOverlay } from "../components/battle/BattleOverlay.js";
+import { BattleScene } from "../components/battle/BattleScene.js";
 import { StarCounter } from "../components/battle/StarCounter.js";
 import { useGameStore } from "../state/game-store.js";
 
@@ -40,8 +41,6 @@ export function BattlePage() {
 	const userId = useGameStore((s) => s.userId);
 	const runPhase = useGameStore((s) => s.runPhase);
 	const lastEncounterStats = useGameStore((s) => s.lastEncounterStats);
-	const enemyHp = useGameStore((s) => s.enemyHp);
-	const enemyMaxHp = useGameStore((s) => s.enemyMaxHp);
 
 	const currentTier = (progress?.currentActiveTier ?? 1) as Tier;
 
@@ -216,34 +215,7 @@ export function BattlePage() {
 	// ─── FIGHT PHASE ───────────────────────────────────────
 	return (
 		<div style={{ position: "relative", width: "100%", height: "100vh", overflow: "hidden" }}>
-			{/* Pixi Canvas placeholder */}
-			<div
-				style={{
-					position: "absolute",
-					inset: 0,
-					background: "linear-gradient(180deg, #1a1a3e 0%, #0f0f2a 100%)",
-					display: "flex",
-					alignItems: "center",
-					justifyContent: "center",
-				}}
-			>
-				<div
-					style={{
-						textAlign: "center",
-						color: "var(--color-text-muted)",
-						fontSize: "var(--font-size-small)",
-					}}
-				>
-					<div style={{ fontSize: "3rem", marginBottom: "var(--space-md)" }}>
-						{enemyHp > 0 ? "👾" : "💥"}
-					</div>
-					<div>
-						Enemy HP: {enemyHp} / {enemyMaxHp}
-					</div>
-				</div>
-			</div>
-
-			{/* React DOM Overlay */}
+			<BattleScene />
 			<BattleOverlay />
 		</div>
 	);
