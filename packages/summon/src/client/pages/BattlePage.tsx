@@ -8,6 +8,7 @@ import { useCallback, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { checkTierUnlock } from "../../engine/mastery.js";
 import { generateRunMap } from "../../engine/run-map.js";
+import { DEMO_SKIP_FIGHT } from "../../shared/feature-flags.js";
 import { type StudentProgressState, TIER_CONFIGS, Tier } from "../../shared/index.js";
 import { RunMapView } from "../components/RunMapView.js";
 import { TIER_BACKGROUNDS, TierBadge, getTierInfo } from "../components/TierBadge.js";
@@ -37,6 +38,9 @@ function createDefaultProgress(studentId: string): StudentProgressState {
 function canUnlockNextTier(progress: StudentProgressState, starsEarned: number): boolean {
 	const currentTier = progress.currentActiveTier;
 	if (currentTier >= 6) return false;
+
+	// Demo mode: always allow tier progression
+	if (DEMO_SKIP_FIGHT) return true;
 
 	const mastery = progress.tierMastery[currentTier as Tier];
 	if (!mastery) return false;

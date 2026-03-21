@@ -220,6 +220,31 @@ export function BattleOverlay() {
 	}, []);
 
 	const handleSkipFight = useCallback(() => {
+		const state = store.getState();
+		// Award max stars for the skipped encounter (demo only)
+		const maxStarsPerFight = state.roomType === "MYSTERY" ? 10 : 5;
+		store.getState().applyAnswerResult({
+			isCorrect: true,
+			wasFirstAttempt: true,
+			damage: state.enemyHp, // Kill instantly
+			starsAwarded: maxStarsPerFight,
+			enemyDefeated: true,
+		});
+		// Also fill accuracy window so tier unlock works in demo
+		const progress = store.getState().progress;
+		if (progress) {
+			const tier = progress.currentActiveTier;
+			const mastery = progress.tierMastery[tier as Tier] ?? {
+				accuracyWindow: [],
+				isMastered: false,
+				masteredAt: null,
+				regressionFlag: false,
+			};
+			store.getState().updateTierMastery(tier as Tier, {
+				...mastery,
+				accuracyWindow: [...mastery.accuracyWindow, true, true, true, true, true],
+			});
+		}
 		store.getState().completeCurrentNode();
 	}, [store]);
 
