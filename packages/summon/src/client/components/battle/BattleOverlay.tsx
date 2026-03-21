@@ -1,11 +1,20 @@
 /**
- * Battle Overlay — React DOM layer on top of Pixi canvas.
- * Composes all battle UI: cards, energy, stars, answer input, end turn.
- * Wires game engine to UI actions.
+ * Battle Overlay — React DOM layer on top of battle scene.
+ * Single-card flow (ADR-006): tap card → solve → result → next card auto-drawn.
+ * Comparison challenge (ADR-007): enemy shows condition, bonus if met.
+ * Adaptive hints (ADR-008): cards glow when they match the comparison.
  */
 
-import { useCallback, useEffect } from "react";
-import { calculateDamage, calculateStarAward } from "../../../engine/combat.js";
+import { useCallback, useEffect, useRef } from "react";
+import { calculateStarAward } from "../../../engine/combat.js";
+import {
+	type ComparisonChallenge,
+	HINT_DELAYS,
+	checkComparison,
+	computeDifficulty,
+	generateComparison,
+	getMatchingCardIndices,
+} from "../../../engine/comparison-challenge.js";
 import { generateProblem } from "../../../engine/problem-generator.js";
 import { DEMO_SKIP_FIGHT } from "../../../shared/feature-flags.js";
 import {
@@ -20,13 +29,13 @@ import { type AnswerResult, useGameStore } from "../../state/game-store.js";
 import { AnswerOverlay } from "./AnswerOverlay.js";
 import { triggerBattleAnim } from "./BattleScene.js";
 import { CardHand } from "./CardHand.js";
-import { EndTurnButton } from "./EndTurnButton.js";
-import { EnergyPips } from "./EnergyPips.js";
 import { StarCounter } from "./StarCounter.js";
 
 export function BattleOverlay() {
 	const store = useGameStore;
+	const hintTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+	// ─── Fill hand to HAND_SIZE ─────────────────────────
 	const fillHand = useCallback(() => {
 		const state = store.getState();
 		const hand = [...state.hand];
@@ -49,8 +58,8 @@ export function BattleOverlay() {
 				massedPracticeDrawCount: 0,
 				recentDrawCount: 0,
 				recentAnswers: [],
-				enemyShapePattern: state.shapePattern,
-				matchedShapes: state.matchedShapes,
+				enemyShapePattern: null,
+				matchedShapes: [],
 			};
 
 			const problem = generateProblem(snapshot);
@@ -71,6 +80,36 @@ export function BattleOverlay() {
 		store.getState().setHand(hand);
 	}, [store]);
 
+	// ─── Generate new comparison challenge ──────────────
+	const newComparison = useCallback(() => {
+		const state = store.getState();
+		const tierConfig = TIER_CONFIGS[state.currentTier as Tier];
+		// Answer range based on tier
+		const maxAnswer = tierConfig.maxOperandA + tierConfig.maxOperandB;
+		const challenge = generateComparison(0, maxAnswer);
+		store.getState().setComparisonChallenge(challenge);
+
+		// Schedule hints based on adaptive difficulty
+		const difficulty = computeDifficulty(state.comparisonMatchHistory);
+		const delay = HINT_DELAYS[difficulty];
+
+		if (hintTimerRef.current) clearTimeout(hintTimerRef.current);
+
+		if (delay !== null) {
+			hintTimerRef.current = setTimeout(() => {
+				const currentState = store.getState();
+				if (!currentState.comparisonChallenge) return;
+				const answers = currentState.hand.map((c) => c.problem.correctAnswer);
+				const matching = getMatchingCardIndices(
+					answers,
+					currentState.comparisonChallenge as ComparisonChallenge,
+				);
+				store.getState().setHintedCards(matching);
+			}, delay);
+		}
+	}, [store]);
+
+	// ─── Handle answer submission ───────────────────────
 	const handleAnswerSubmit = useCallback(
 		(
 			answer: number | null,
@@ -84,16 +123,24 @@ export function BattleOverlay() {
 
 			const isCorrect = answer === problem.correctAnswer;
 			const tierConfig = TIER_CONFIGS[state.currentTier as Tier];
-			const shapeMatchingActive = tierConfig.shapeMatchingActive;
 
-			const damage = calculateDamage({
-				isCorrect,
-				isFirstAttempt: true, // Simplified — full EC tracking in integration
-				isErrorCorrection: false,
-				isShapeMatched: !shapeMatchingActive, // Dormant = always matched
-				shapeMatchingActive,
-				damageOnCorrect: tierConfig.damageOnCorrect,
-			});
+			// Check comparison challenge match
+			let comparisonMatched = false;
+			if (isCorrect && state.comparisonChallenge && answer !== null) {
+				comparisonMatched = checkComparison(
+					answer,
+					state.comparisonChallenge as ComparisonChallenge,
+				);
+				store.getState().recordComparisonMatch(comparisonMatched);
+			}
+
+			// Bonus damage for comparison match
+			const baseDamage = tierConfig.damageOnCorrect;
+			const damage = isCorrect
+				? comparisonMatched
+					? baseDamage + Math.ceil(baseDamage * 0.5) // 1.5x for match
+					: baseDamage
+				: 0;
 
 			const starsAwarded = calculateStarAward({
 				roomType: state.roomType,
@@ -105,20 +152,20 @@ export function BattleOverlay() {
 				isCorrect,
 				wasFirstAttempt: true,
 				damage,
-				starsAwarded,
+				starsAwarded: starsAwarded + (comparisonMatched ? 1 : 0), // Bonus star for match
 				enemyDefeated: state.enemyHp - damage <= 0,
 			};
 
-			// Apply result to store
+			// Apply result
 			state.applyAnswerResult(result);
 
-			// Remove played card from hand
+			// Remove played card
 			const cardIndex = state.hand.findIndex((c) => c.problem.problemId === problem.problemId);
 			if (cardIndex >= 0) {
 				store.getState().removeCardFromHand(cardIndex);
 			}
 
-			// Show floating damage number
+			// Show floating damage
 			if (isCorrect && damage > 0) {
 				const showDamage = (window as Record<string, unknown>).__showDamage as
 					| ((v: number) => void)
@@ -126,7 +173,7 @@ export function BattleOverlay() {
 				showDamage?.(damage);
 			}
 
-			// Play animations
+			// Play animations, then refill hand + new comparison
 			(async () => {
 				if (isCorrect) {
 					await triggerBattleAnim("hero-attack");
@@ -134,32 +181,43 @@ export function BattleOverlay() {
 					if (result.enemyDefeated) {
 						await triggerBattleAnim("enemy-defeat");
 						store.getState().completeCurrentNode();
+						return;
 					}
 				} else {
 					await triggerBattleAnim("hero-ouch");
 				}
+
+				// Auto-draw next card and new comparison (single-card flow)
+				setTimeout(() => {
+					fillHand();
+					newComparison();
+				}, 200);
 			})();
 		},
-		[store],
+		[store, fillHand, newComparison],
 	);
 
-	const handleEndTurn = useCallback(() => {
-		store.getState().endTurn();
-		// Fill hand at start of new turn
-		setTimeout(fillHand, 100);
-	}, [store, fillHand]);
-
-	// Fill initial hand when encounter starts
+	// ─── Initial setup when encounter starts ────────────
 	const enemyHp = useGameStore((s) => s.enemyHp);
 	const handLength = useGameStore((s) => s.hand.length);
 	const hasProgress = useGameStore((s) => s.progress !== null);
 	const runPhase = useGameStore((s) => s.runPhase);
+	const comparisonChallenge = useGameStore((s) => s.comparisonChallenge);
+	const hintedCardIndices = useGameStore((s) => s.hintedCardIndices);
 
 	useEffect(() => {
 		if (hasProgress && enemyHp > 0 && handLength === 0 && runPhase === "fight") {
 			fillHand();
+			newComparison();
 		}
-	}, [hasProgress, enemyHp, handLength, runPhase, fillHand]);
+	}, [hasProgress, enemyHp, handLength, runPhase, fillHand, newComparison]);
+
+	// Cleanup hint timer
+	useEffect(() => {
+		return () => {
+			if (hintTimerRef.current) clearTimeout(hintTimerRef.current);
+		};
+	}, []);
 
 	const handleSkipFight = useCallback(() => {
 		store.getState().completeCurrentNode();
@@ -168,10 +226,32 @@ export function BattleOverlay() {
 	return (
 		<>
 			<StarCounter />
-			<EnergyPips />
-			<CardHand />
-			<EndTurnButton onEndTurn={handleEndTurn} />
+
+			{/* Comparison Challenge Display */}
+			{comparisonChallenge && (
+				<div
+					style={{
+						position: "absolute",
+						top: "var(--space-md)",
+						left: "50%",
+						transform: "translateX(-50%)",
+						padding: "var(--space-sm) var(--space-lg)",
+						background: "rgba(0, 0, 0, 0.7)",
+						borderRadius: "var(--radius-md)",
+						fontSize: "1.25rem",
+						fontWeight: 700,
+						color: "var(--color-accent)",
+						zIndex: 10,
+						textAlign: "center",
+					}}
+				>
+					{comparisonChallenge.displayText}
+				</div>
+			)}
+
+			<CardHand hintedIndices={hintedCardIndices} />
 			<AnswerOverlay onSubmit={handleAnswerSubmit} />
+
 			{DEMO_SKIP_FIGHT && (
 				<button
 					type="button"

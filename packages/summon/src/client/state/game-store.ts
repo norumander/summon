@@ -7,9 +7,7 @@
 
 import { create } from "zustand";
 import {
-	CARD_COST,
 	type Card,
-	ENERGY_PER_TURN,
 	type ErrorCorrectionEntry,
 	type MapNode,
 	type Problem,
@@ -17,7 +15,6 @@ import {
 	type RunMap,
 	type SRSEntry,
 	type SessionState,
-	type ShapeType,
 	type StudentProgressState,
 	SyncStatus,
 	Tier,
@@ -51,16 +48,20 @@ export interface GameStoreState {
 	session: SessionState | null;
 	runMap: RunMap | null;
 
-	// Combat
+	// Combat (single-card flow — ADR-006)
 	enemyHp: number;
 	enemyMaxHp: number;
-	energy: number;
 	hand: Card[];
-	turnNumber: number;
 	roomType: RoomType;
 	currentTier: Tier;
-	shapePattern: ShapeType[] | null;
-	matchedShapes: ShapeType[];
+
+	// Comparison challenge (ADR-007)
+	comparisonChallenge: { targetNumber: number; operator: string; displayText: string } | null;
+	comparisonMatchHistory: boolean[];
+	hintedCardIndices: number[];
+
+	// Adaptive difficulty (ADR-008)
+	hintDifficulty: "easy" | "medium" | "hard";
 
 	// Stars
 	starsEarned: number;
@@ -116,15 +117,19 @@ export interface GameStoreActions {
 	startSession: (session: SessionState, runMap: RunMap) => void;
 	endSession: () => void;
 
-	// Combat
+	// Combat (single-card flow)
 	startEncounter: (node: MapNode, tier: Tier) => void;
 	setHand: (cards: Card[]) => void;
 	selectCard: (index: number | null) => void;
 	openAnswerOverlay: (problem: Problem) => void;
 	closeAnswerOverlay: () => void;
 	applyAnswerResult: (result: AnswerResult) => void;
-	endTurn: () => void;
 	removeCardFromHand: (index: number) => void;
+
+	// Comparison challenge
+	setComparisonChallenge: (challenge: GameStoreState["comparisonChallenge"]) => void;
+	recordComparisonMatch: (matched: boolean) => void;
+	setHintedCards: (indices: number[]) => void;
 
 	// Map navigation
 	completeCurrentNode: () => void;
@@ -154,13 +159,14 @@ const initialState: GameStoreState = {
 
 	enemyHp: 0,
 	enemyMaxHp: 0,
-	energy: ENERGY_PER_TURN,
 	hand: [],
-	turnNumber: 1,
 	roomType: RoomType.ENCOUNTER,
 	currentTier: Tier.ADDITION_BASIC,
-	shapePattern: null,
-	matchedShapes: [],
+
+	comparisonChallenge: null,
+	comparisonMatchHistory: [],
+	hintedCardIndices: [],
+	hintDifficulty: "easy" as const,
 
 	starsEarned: 0,
 	starsPossible: 0,
@@ -245,13 +251,11 @@ export const useGameStore = create<GameStoreState & GameStoreActions>((set) => (
 		set({
 			enemyHp: node.enemyHp,
 			enemyMaxHp: node.enemyHp,
-			energy: ENERGY_PER_TURN,
 			hand: [],
-			turnNumber: 1,
 			roomType: node.type === "mystery" ? RoomType.MYSTERY : RoomType.ENCOUNTER,
 			currentTier: tier,
-			shapePattern: node.shapePattern,
-			matchedShapes: [],
+			comparisonChallenge: null,
+			hintedCardIndices: [],
 			selectedCardIndex: null,
 			answerOverlayOpen: false,
 			currentProblem: null,
@@ -279,19 +283,11 @@ export const useGameStore = create<GameStoreState & GameStoreActions>((set) => (
 	applyAnswerResult: (result) =>
 		set((state) => ({
 			enemyHp: Math.max(0, state.enemyHp - result.damage),
-			energy: state.energy - CARD_COST,
 			starsEarned: state.starsEarned + result.starsAwarded,
 			starsPossible: state.starsPossible + (state.roomType === RoomType.MYSTERY ? 2 : 1),
 			answerOverlayOpen: false,
 			currentProblem: null,
 			selectedCardIndex: null,
-		})),
-
-	endTurn: () =>
-		set((state) => ({
-			energy: ENERGY_PER_TURN,
-			turnNumber: state.turnNumber + 1,
-			matchedShapes: [],
 		})),
 
 	removeCardFromHand: (index) =>
@@ -328,6 +324,16 @@ export const useGameStore = create<GameStoreState & GameStoreActions>((set) => (
 		}),
 
 	goToMap: () => set({ runPhase: "map" as const, lastEncounterStats: null }),
+
+	setComparisonChallenge: (challenge) =>
+		set({ comparisonChallenge: challenge, hintedCardIndices: [] }),
+
+	recordComparisonMatch: (matched) =>
+		set((state) => ({
+			comparisonMatchHistory: [...state.comparisonMatchHistory, matched],
+		})),
+
+	setHintedCards: (indices) => set({ hintedCardIndices: indices }),
 
 	setSyncStatus: (status) => set({ syncStatus: status }),
 	setPendingEventCount: (count) => set({ pendingEventCount: count }),

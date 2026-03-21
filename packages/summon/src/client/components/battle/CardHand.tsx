@@ -1,7 +1,7 @@
 /**
  * Card Hand — bottom of screen, up to 5 cards.
- * Card selection: tap to select (lifts), tap "Play" to open answer overlay.
- * EC cards have amber border.
+ * Single-card flow (ADR-006): tap card to select, tap again to play.
+ * Hinted cards glow green when adaptive hints activate (ADR-008).
  */
 
 import { SHAPE_OPERATION_MAP, type ShapeType } from "../../../shared/index.js";
@@ -14,10 +14,13 @@ const SHAPE_LABELS: Record<ShapeType, string> = {
 	DOUBLE_TRIANGLE: "⏩",
 };
 
-export function CardHand() {
+interface CardHandProps {
+	hintedIndices?: number[];
+}
+
+export function CardHand({ hintedIndices = [] }: CardHandProps) {
 	const hand = useGameStore((s) => s.hand);
 	const selectedIndex = useGameStore((s) => s.selectedCardIndex);
-	const energy = useGameStore((s) => s.energy);
 	const answerOverlayOpen = useGameStore((s) => s.answerOverlayOpen);
 	const selectCard = useGameStore((s) => s.selectCard);
 	const openAnswerOverlay = useGameStore((s) => s.openAnswerOverlay);
@@ -39,8 +42,8 @@ export function CardHand() {
 			{hand.map((card, i) => {
 				const isSelected = selectedIndex === i;
 				const isEC = card.isErrorCorrection;
+				const isHinted = hintedIndices.includes(i);
 				const shape = SHAPE_OPERATION_MAP[card.problem.operationType];
-				const canPlay = energy >= card.cost;
 
 				return (
 					<div
@@ -48,7 +51,7 @@ export function CardHand() {
 						role="button"
 						tabIndex={0}
 						onClick={() => {
-							if (isSelected && canPlay) {
+							if (isSelected) {
 								openAnswerOverlay(card.problem);
 							} else {
 								selectCard(i);
@@ -57,7 +60,7 @@ export function CardHand() {
 						onKeyDown={(e) => {
 							if (e.key === "Enter" || e.key === " ") {
 								e.preventDefault();
-								if (isSelected && canPlay) {
+								if (isSelected) {
 									openAnswerOverlay(card.problem);
 								} else {
 									selectCard(i);
@@ -74,11 +77,14 @@ export function CardHand() {
 								? "3px solid var(--color-ec-amber)"
 								: isSelected
 									? "3px solid var(--color-accent)"
-									: "2px solid var(--color-text-muted)",
+									: isHinted
+										? "3px solid var(--color-correct)"
+										: "2px solid var(--color-text-muted)",
+							boxShadow: isHinted && !isSelected ? "0 0 12px rgba(64, 192, 96, 0.3)" : "none",
 							transform: isSelected ? "translateY(-16px)" : "translateY(0)",
-							transition: "transform var(--duration-fast), border-color var(--duration-fast)",
-							cursor: canPlay ? "pointer" : "default",
-							opacity: canPlay ? 1 : 0.5,
+							transition:
+								"transform var(--duration-fast), border-color var(--duration-fast), box-shadow var(--duration-normal)",
+							cursor: "pointer",
 							display: "flex",
 							flexDirection: "column",
 							alignItems: "center",
@@ -100,19 +106,6 @@ export function CardHand() {
 							{SHAPE_LABELS[shape]}
 						</span>
 
-						{/* Energy cost (top-right) */}
-						<span
-							style={{
-								position: "absolute",
-								top: "var(--space-xs)",
-								right: "var(--space-xs)",
-								fontSize: "0.75rem",
-								color: "var(--color-energy)",
-							}}
-						>
-							{card.cost}
-						</span>
-
 						{/* Operands */}
 						<span style={{ fontSize: "var(--font-size-card)", fontWeight: 700 }}>
 							{card.problem.operandA}
@@ -124,8 +117,8 @@ export function CardHand() {
 							{card.problem.operandB}
 						</span>
 
-						{/* Play button when selected */}
-						{isSelected && canPlay && (
+						{/* Play affordance when selected */}
+						{isSelected && (
 							<span
 								style={{
 									position: "absolute",

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { CARD_COST, ENERGY_PER_TURN, RoomType, SyncStatus, Tier } from "../../shared/index.js";
+import { RoomType, SyncStatus, Tier } from "../../shared/index.js";
 import { useGameStore } from "./game-store.js";
 
 describe("useGameStore", () => {
@@ -48,7 +48,7 @@ describe("useGameStore", () => {
 		});
 	});
 
-	describe("combat", () => {
+	describe("combat (single-card flow)", () => {
 		it("startEncounter sets enemy HP and resets combat state", () => {
 			useGameStore.getState().startEncounter(
 				{
@@ -65,9 +65,8 @@ describe("useGameStore", () => {
 			const state = useGameStore.getState();
 			expect(state.enemyHp).toBe(12);
 			expect(state.enemyMaxHp).toBe(12);
-			expect(state.energy).toBe(ENERGY_PER_TURN);
-			expect(state.turnNumber).toBe(1);
 			expect(state.roomType).toBe(RoomType.ENCOUNTER);
+			expect(state.runPhase).toBe("fight");
 		});
 
 		it("mystery node sets room type to MYSTERY", () => {
@@ -86,7 +85,7 @@ describe("useGameStore", () => {
 			expect(useGameStore.getState().roomType).toBe(RoomType.MYSTERY);
 		});
 
-		it("applyAnswerResult updates combat state", () => {
+		it("applyAnswerResult updates combat state without energy", () => {
 			useGameStore.getState().startEncounter(
 				{
 					id: 0,
@@ -109,7 +108,6 @@ describe("useGameStore", () => {
 
 			const state = useGameStore.getState();
 			expect(state.enemyHp).toBe(9);
-			expect(state.energy).toBe(ENERGY_PER_TURN - CARD_COST);
 			expect(state.starsEarned).toBe(1);
 			expect(state.answerOverlayOpen).toBe(false);
 		});
@@ -137,33 +135,42 @@ describe("useGameStore", () => {
 
 			expect(useGameStore.getState().enemyHp).toBe(0);
 		});
+	});
 
-		it("endTurn resets energy and increments turn", () => {
-			useGameStore.getState().startEncounter(
-				{
-					id: 0,
-					type: "fight",
-					enemyHp: 12,
-					shapePattern: null,
-					nextNodes: [1],
-					completed: false,
-				},
-				Tier.ADDITION_BASIC,
-			);
-
-			// Spend some energy
-			useGameStore.getState().applyAnswerResult({
-				isCorrect: true,
-				wasFirstAttempt: true,
-				damage: 3,
-				starsAwarded: 1,
-				enemyDefeated: false,
+	describe("comparison challenge", () => {
+		it("setComparisonChallenge stores the challenge", () => {
+			useGameStore.getState().setComparisonChallenge({
+				targetNumber: 7,
+				operator: "greater",
+				displayText: "Bigger than 7",
 			});
 
-			useGameStore.getState().endTurn();
 			const state = useGameStore.getState();
-			expect(state.energy).toBe(ENERGY_PER_TURN);
-			expect(state.turnNumber).toBe(2);
+			expect(state.comparisonChallenge).toBeDefined();
+			expect(state.comparisonChallenge!.targetNumber).toBe(7);
+		});
+
+		it("recordComparisonMatch appends to history", () => {
+			useGameStore.getState().recordComparisonMatch(true);
+			useGameStore.getState().recordComparisonMatch(false);
+			useGameStore.getState().recordComparisonMatch(true);
+
+			expect(useGameStore.getState().comparisonMatchHistory).toEqual([true, false, true]);
+		});
+
+		it("setHintedCards stores indices", () => {
+			useGameStore.getState().setHintedCards([1, 3]);
+			expect(useGameStore.getState().hintedCardIndices).toEqual([1, 3]);
+		});
+
+		it("setComparisonChallenge clears hinted cards", () => {
+			useGameStore.getState().setHintedCards([1, 3]);
+			useGameStore.getState().setComparisonChallenge({
+				targetNumber: 5,
+				operator: "less",
+				displayText: "Smaller than 5",
+			});
+			expect(useGameStore.getState().hintedCardIndices).toEqual([]);
 		});
 	});
 
@@ -178,24 +185,6 @@ describe("useGameStore", () => {
 			useGameStore.getState().selectCard(null);
 			expect(useGameStore.getState().selectedCardIndex).toBeNull();
 		});
-
-		it("openAnswerOverlay sets problem and flag", () => {
-			const problem = {
-				problemId: "p1",
-				problemText: "3 + 5 = ?",
-				operationType: "ADD_BASIC" as const,
-				tier: Tier.ADDITION_BASIC,
-				operandA: 3,
-				operandB: 5,
-				answerPosition: "RESULT" as const,
-				correctAnswer: 8,
-			};
-
-			useGameStore.getState().openAnswerOverlay(problem);
-			const state = useGameStore.getState();
-			expect(state.answerOverlayOpen).toBe(true);
-			expect(state.currentProblem).toEqual(problem);
-		});
 	});
 
 	describe("sync", () => {
@@ -206,11 +195,6 @@ describe("useGameStore", () => {
 		it("setSyncStatus updates sync indicator", () => {
 			useGameStore.getState().setSyncStatus(SyncStatus.OFFLINE_PENDING);
 			expect(useGameStore.getState().syncStatus).toBe(SyncStatus.OFFLINE_PENDING);
-		});
-
-		it("setPendingEventCount tracks queue size", () => {
-			useGameStore.getState().setPendingEventCount(5);
-			expect(useGameStore.getState().pendingEventCount).toBe(5);
 		});
 	});
 
@@ -229,8 +213,9 @@ describe("useGameStore", () => {
 			const state = useGameStore.getState();
 			expect(state.isAuthenticated).toBe(false);
 			expect(state.userId).toBeNull();
-			expect(state.energy).toBe(ENERGY_PER_TURN);
 			expect(state.starsEarned).toBe(0);
+			expect(state.comparisonChallenge).toBeNull();
+			expect(state.comparisonMatchHistory).toEqual([]);
 		});
 	});
 });

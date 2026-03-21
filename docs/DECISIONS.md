@@ -9,6 +9,9 @@
 | ADR-003 | Game engine as pure TypeScript (no framework dependency) | Accepted | 2026-03-20 |
 | ADR-004 | Zod for shared validation schemas | Accepted | 2026-03-20 |
 | ADR-005 | Server and client in same package | Accepted | 2026-03-20 |
+| ADR-006 | Replace energy/turn system with single-card flow | Accepted | 2026-03-21 |
+| ADR-007 | Comparison challenge replaces shape matching as enemy intent | Accepted | 2026-03-21 |
+| ADR-008 | Adaptive hint system (easy/medium/hard) for comparison challenges | Accepted | 2026-03-21 |
 
 ---
 
@@ -83,3 +86,50 @@
   - Positive: Easy imports for shared code.
   - Negative: Must be disciplined about client/server import boundaries within the package.
   - Neutral: Server bundling uses a separate tsconfig, not Vite.
+
+---
+
+## ADR-006: Replace energy/turn system with single-card flow
+
+- **Status:** Accepted
+- **Date:** 2026-03-21
+- **Context:** The PRD specifies a Slay-the-Spire-style energy system (3 energy/turn, 1 cost/card) with an End Turn button. In playtesting, the energy + end turn mechanic adds friction without pedagogical value. The target demographic (grades 1–3) benefits from maximizing time-on-task — every non-math interaction is wasted time. Energy management creates strategic tension in StS because of cost variance across cards, but V1 cards all cost 1 energy, making it a pointless gate.
+- **Decision:** Remove the energy system and End Turn button entirely. The student plays one card at a time: tap card → solve problem → see result → next card auto-drawn. The hand refills by one card after each play. This keeps the card metaphor but removes the turn structure. The hand of 5 cards is retained so students can see upcoming problems.
+- **Golden Requirements Impact:** DI-1 (math IS the game action) — improved, fewer non-math interactions. DI-3 (error correction) — unchanged, EC cards still appear in hand via draw priority. No other golden requirements affected.
+- **Consequences:**
+  - Positive: Faster game loop — more problems per minute.
+  - Positive: Simpler UX for ages 6–9.
+  - Positive: Removes ~50 lines of energy/turn code.
+  - Negative: Diverges from PRD spec — documented and user-approved.
+  - Neutral: Combat balance recalibrated around single-card plays.
+
+---
+
+## ADR-007: Comparison challenge replaces shape matching as enemy intent
+
+- **Status:** Accepted
+- **Date:** 2026-03-21
+- **Context:** The PRD's shape matching system (triangle, circle, etc.) provides a visual pattern-matching layer at Tier 3+. However, a comparison mechanic ("Bigger than 7", "Smaller than 5", "Equal to 6") is more pedagogically aligned because it exercises number sense — a core DI skill for grades 1–3. It also works naturally with the math problems since every answer is a number.
+- **Decision:** Replace the shape matching system with a comparison challenge. Each card play, the enemy displays a comparison condition: a target number + comparator (bigger than / smaller than / equal to). After the student solves their math problem correctly, if their answer satisfies the comparison → full damage + bonus. If not → normal damage, no penalty. The comparison uses kid-friendly language for grades 1–2 ("Bigger than 5") and can use symbols for grade 3 ("> 5"). A new comparison is generated for each card play.
+- **Golden Requirements Impact:** QA-1 (animations) — unchanged. DI-2 (no hints/skip) — the comparison is a bonus layer, not a gate. The student must still solve the math problem independently. SC-1 (V1 scope) — this replaces an existing mechanic, not a new feature.
+- **Consequences:**
+  - Positive: Exercises number sense (DI-aligned pedagogy).
+  - Positive: Natural fit — every answer is a number, comparison is immediate.
+  - Positive: Simpler to understand than abstract shape matching for young students.
+  - Negative: Loses the visual familiarity building of shapes in Tiers 1–2 (dormant phase).
+  - Neutral: Shape types in tier config and enums become unused (can be cleaned up later).
+
+---
+
+## ADR-008: Adaptive hint system for comparison challenges
+
+- **Status:** Accepted
+- **Date:** 2026-03-21
+- **Context:** The comparison challenge adds a secondary decision ("which card satisfies the condition?"). To prevent this from overwhelming younger or struggling students, an adaptive hint system highlights cards that meet the comparison — with the delay before hints appear based on implicit difficulty assessment.
+- **Decision:** Three invisible difficulty tiers based on the student's comparison matching success rate: Easy (hints after 3s), Medium (hints after 10s), Hard (no hints). The system tracks comparison match rate over the last 10 card plays. Below 40% match rate → easy mode. 40–70% → medium. Above 70% → hard. Hints visually highlight (subtle glow) cards whose answers satisfy the comparison. No indication to the student that difficulty is being adjusted. Thresholds and timings are configurable constants.
+- **Golden Requirements Impact:** DI-2 (no hints for math) — the hint is for the comparison bonus, NOT for the math problem. The math answer input remains hint-free. DI-6 (no visible timer) — the hint delay timer is not shown to the student.
+- **Consequences:**
+  - Positive: Scaffolding without stigma — struggling students get help automatically.
+  - Positive: High-performing students get a clean challenge with no visual clutter.
+  - Positive: All thresholds are configurable constants for tuning.
+  - Neutral: Adds ~100 lines of adaptive logic + UI highlight code.
