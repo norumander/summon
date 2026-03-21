@@ -2,7 +2,7 @@
 
 ## Current Focus
 
-Client UI: React app shell + routing (TASK-018), then battle screen and answer overlay.
+Remaining UI: animations (TASK-024), shape matching UI (TASK-025), run map screen (TASK-026), sync indicator (TASK-028). Then integration and polish.
 
 ## Tasks
 
@@ -260,7 +260,7 @@ Client UI: React app shell + routing (TASK-018), then battle screen and answer o
 ### Client — UI
 
 #### TASK-018: React app shell and routing
-- **Status:** TODO
+- **Status:** DONE (2026-03-20)
 - **Priority:** P0
 - **Description:** Set up the React 18 app with Vite. Routing: landing page (unauthenticated), onboarding (first-time), home screen (authenticated), battle screen, session summary. Auth guard: no game content visible without authentication.
 - **Acceptance Criteria:**
@@ -272,7 +272,7 @@ Client UI: React app shell + routing (TASK-018), then battle screen and answer o
   - [ ] Responsive layout for 9-inch tablet minimum
 
 #### TASK-019: Google Sign-In integration (client)
-- **Status:** TODO
+- **Status:** DONE (2026-03-20)
 - **Priority:** P0
 - **Description:** Implement Google Sign-In using Google Identity Services SDK. Client-side OAuth flow, send ID token to server's /auth/google endpoint. Handle first-time user (→ onboarding) vs returning user (→ home). Handle token refresh failure (→ re-auth).
 - **Acceptance Criteria:**
@@ -285,7 +285,7 @@ Client UI: React app shell + routing (TASK-018), then battle screen and answer o
 - **Notes:** Stories: STORY-001. DS-1 is golden.
 
 #### TASK-020: Onboarding screen
-- **Status:** TODO
+- **Status:** DONE (2026-03-20)
 - **Priority:** P1
 - **Description:** Implement the one-time onboarding screen: display name input, avatar selection (fixed set), grade level selection (1–3). Submit to PUT /users/me/profile. Validate inputs client-side and server-side.
 - **Acceptance Criteria:**
@@ -298,7 +298,7 @@ Client UI: React app shell + routing (TASK-018), then battle screen and answer o
 - **Notes:** Stories: STORY-002.
 
 #### TASK-021: Home screen
-- **Status:** TODO
+- **Status:** DONE (2026-03-20)
 - **Priority:** P1
 - **Description:** Implement the home screen shown to authenticated users. Displays player info (name, avatar, current tier), a Play button to start a new run, and basic navigation (settings, sign out).
 - **Acceptance Criteria:**
@@ -309,7 +309,7 @@ Client UI: React app shell + routing (TASK-018), then battle screen and answer o
   - [ ] Sync queue drains before sign-out completes
 
 #### TASK-022: Battle screen — Pixi canvas and DOM overlay
-- **Status:** TODO
+- **Status:** DONE (2026-03-20)
 - **Priority:** P0
 - **Description:** Implement the battle screen with the Pixi.js canvas (enemy sprite, hero, background) and the React DOM overlay (card hand, energy pips, star counter, end turn button). Canvas is a React-mounted component, internally managed by Pixi ticker.
 - **Acceptance Criteria:**
@@ -323,7 +323,7 @@ Client UI: React app shell + routing (TASK-018), then battle screen and answer o
 - **Notes:** Stories: STORY-006, STORY-007, STORY-008.
 
 #### TASK-023: Answer input overlay
-- **Status:** TODO
+- **Status:** DONE (2026-03-20)
 - **Priority:** P0
 - **Description:** Implement the answer input overlay: card animates to center (150ms), background dims to 40%, problem displayed ≥48px, single numeric text input auto-focused, numeric keypad on mobile. No cancel, no hint, no skip, no multiple choice. Submit via Enter/Return or submit button.
 - **Acceptance Criteria:**
@@ -382,7 +382,7 @@ Client UI: React app shell + routing (TASK-018), then battle screen and answer o
   - [ ] Paths reconverge visually before boss
 
 #### TASK-027: Session summary screen
-- **Status:** TODO
+- **Status:** DONE (2026-03-20)
 - **Priority:** P1
 - **Description:** Implement the run-end summary: stars earned, accuracy breakdown, tier unlock celebration (if applicable), perfect_dodge badge, encouragement messaging. Never displays failure language.
 - **Acceptance Criteria:**
