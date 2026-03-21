@@ -7,6 +7,7 @@
 import { useCallback, useEffect } from "react";
 import { calculateDamage, calculateStarAward } from "../../../engine/combat.js";
 import { generateProblem } from "../../../engine/problem-generator.js";
+import { DEMO_SKIP_FIGHT } from "../../../shared/feature-flags.js";
 import {
 	CARD_COST,
 	type Card,
@@ -145,6 +146,10 @@ export function BattleOverlay() {
 		}
 	}, [hasProgress, enemyHp, handLength, runPhase, fillHand]);
 
+	const handleSkipFight = useCallback(() => {
+		store.getState().completeCurrentNode();
+	}, [store]);
+
 	return (
 		<>
 			<StarCounter />
@@ -153,6 +158,27 @@ export function BattleOverlay() {
 			<CardHand />
 			<EndTurnButton onEndTurn={handleEndTurn} />
 			<AnswerOverlay onSubmit={handleAnswerSubmit} />
+			{DEMO_SKIP_FIGHT && (
+				<button
+					type="button"
+					onClick={handleSkipFight}
+					style={{
+						position: "absolute",
+						top: "var(--space-md)",
+						right: "var(--space-md)",
+						padding: "var(--space-xs) var(--space-sm)",
+						fontSize: "var(--font-size-small)",
+						background: "rgba(255, 255, 255, 0.1)",
+						color: "var(--color-text-muted)",
+						borderRadius: "var(--radius-sm)",
+						border: "1px solid var(--color-text-muted)",
+						opacity: 0.5,
+						zIndex: 10,
+					}}
+				>
+					Skip (demo)
+				</button>
+			)}
 		</>
 	);
 }
