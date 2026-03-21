@@ -1,6 +1,6 @@
 /**
  * Card Hand — bottom of screen, up to 5 cards.
- * Single-card flow (ADR-006): tap card to select, tap again to play.
+ * Single tap to play (ADR-006): tap card → answer overlay opens immediately.
  * Hinted cards glow green when adaptive hints activate (ADR-008).
  */
 
@@ -12,9 +12,7 @@ interface CardHandProps {
 
 export function CardHand({ hintedIndices = [] }: CardHandProps) {
 	const hand = useGameStore((s) => s.hand);
-	const selectedIndex = useGameStore((s) => s.selectedCardIndex);
 	const answerOverlayOpen = useGameStore((s) => s.answerOverlayOpen);
-	const selectCard = useGameStore((s) => s.selectCard);
 	const openAnswerOverlay = useGameStore((s) => s.openAnswerOverlay);
 
 	if (answerOverlayOpen) return null;
@@ -32,7 +30,6 @@ export function CardHand({ hintedIndices = [] }: CardHandProps) {
 			}}
 		>
 			{hand.map((card, i) => {
-				const isSelected = selectedIndex === i;
 				const isEC = card.isErrorCorrection;
 				const isHinted = hintedIndices.includes(i);
 
@@ -41,21 +38,11 @@ export function CardHand({ hintedIndices = [] }: CardHandProps) {
 						key={card.problem.problemId}
 						role="button"
 						tabIndex={0}
-						onClick={() => {
-							if (isSelected) {
-								openAnswerOverlay(card.problem);
-							} else {
-								selectCard(i);
-							}
-						}}
+						onClick={() => openAnswerOverlay(card.problem)}
 						onKeyDown={(e) => {
 							if (e.key === "Enter" || e.key === " ") {
 								e.preventDefault();
-								if (isSelected) {
-									openAnswerOverlay(card.problem);
-								} else {
-									selectCard(i);
-								}
+								openAnswerOverlay(card.problem);
 							}
 						}}
 						style={{
@@ -66,26 +53,19 @@ export function CardHand({ hintedIndices = [] }: CardHandProps) {
 							background: "var(--color-bg-surface)",
 							border: isEC
 								? "3px solid var(--color-ec-amber)"
-								: isSelected
-									? "3px solid var(--color-accent)"
-									: isHinted
-										? "3px solid var(--color-correct)"
-										: "2px solid var(--color-text-muted)",
-							boxShadow: isHinted && !isSelected ? "0 0 12px rgba(64, 192, 96, 0.3)" : "none",
-							transform: isSelected ? "translateY(-16px)" : "translateY(0)",
-							transition:
-								"transform var(--duration-fast), border-color var(--duration-fast), box-shadow var(--duration-normal)",
+								: isHinted
+									? "3px solid var(--color-correct)"
+									: "2px solid var(--color-text-muted)",
+							boxShadow: isHinted ? "0 0 12px rgba(64, 192, 96, 0.3)" : "none",
+							transition: "border-color var(--duration-fast), box-shadow var(--duration-normal)",
 							cursor: "pointer",
 							display: "flex",
 							flexDirection: "column",
 							alignItems: "center",
 							justifyContent: "center",
 							gap: "var(--space-xs)",
-							position: "relative",
-							zIndex: isEC ? 5 : isSelected ? 4 : 1,
 						}}
 					>
-						{/* Operands */}
 						<span style={{ fontSize: "var(--font-size-card)", fontWeight: 700 }}>
 							{card.problem.operandA}
 						</span>
@@ -95,21 +75,6 @@ export function CardHand({ hintedIndices = [] }: CardHandProps) {
 						<span style={{ fontSize: "var(--font-size-card)", fontWeight: 700 }}>
 							{card.problem.operandB}
 						</span>
-
-						{/* Play affordance when selected */}
-						{isSelected && (
-							<span
-								style={{
-									position: "absolute",
-									bottom: -20,
-									fontSize: "0.75rem",
-									fontWeight: 600,
-									color: "var(--color-accent)",
-								}}
-							>
-								Play
-							</span>
-						)}
 					</div>
 				);
 			})}

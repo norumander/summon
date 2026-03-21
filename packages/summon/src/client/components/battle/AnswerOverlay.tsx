@@ -137,7 +137,12 @@ export function AnswerOverlay({ onSubmit }: AnswerOverlayProps) {
 					value={inputValue}
 					onChange={(e) => handleInput(e.target.value)}
 					onKeyDown={(e) => {
-						if (e.key !== "Backspace" && e.key !== "Tab" && !/[0-9]/.test(e.key)) {
+						if (
+							e.key !== "Backspace" &&
+							e.key !== "Tab" &&
+							e.key !== "Enter" &&
+							!/[0-9]/.test(e.key)
+						) {
 							e.preventDefault();
 						}
 						setHadActivity(true);
