@@ -1,35 +1,107 @@
 /**
  * Landing Page — shown to unauthenticated users.
- * Google Sign-In button is the only interactive element.
- * No game content visible. (STORY-001)
+ * Google Sign-In button via Google Identity Services SDK.
+ * No game content visible. (STORY-001, DS-1)
  */
 
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/use-auth.js";
+
+declare global {
+	interface Window {
+		google?: {
+			accounts: {
+				id: {
+					initialize: (config: {
+						client_id: string;
+						callback: (response: { credential: string }) => void;
+						auto_select?: boolean;
+					}) => void;
+					renderButton: (
+						parent: HTMLElement,
+						options: {
+							theme?: string;
+							size?: string;
+							width?: number;
+							text?: string;
+							shape?: string;
+						},
+					) => void;
+					prompt: () => void;
+				};
+			};
+		};
+	}
+}
+
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string;
 
 export function LandingPage() {
 	const { login } = useAuth();
 	const navigate = useNavigate();
+	const buttonRef = useRef<HTMLDivElement>(null);
+	const initializedRef = useRef(false);
 
-	const handleGoogleSignIn = useCallback(async () => {
-		// In production, this uses Google Identity Services SDK.
-		// For development, we'll use a mock flow.
-		try {
-			// Google Identity Services will call this with an ID token
-			// For now, this is a placeholder that will be wired to GIS
-			const mockToken = "development-token";
-			const result = await login(mockToken);
-
-			if (result.is_new_user) {
-				navigate("/onboarding");
-			} else {
-				navigate("/home");
+	const handleCredentialResponse = useCallback(
+		async (response: { credential: string }) => {
+			try {
+				const result = await login(response.credential);
+				if (result.is_new_user) {
+					navigate("/onboarding");
+				} else {
+					navigate("/home");
+				}
+			} catch (err) {
+				console.error("Sign-in failed:", err);
 			}
-		} catch (err) {
-			console.error("Sign-in failed:", err);
+		},
+		[login, navigate],
+	);
+
+	useEffect(() => {
+		if (initializedRef.current) return;
+
+		const initGIS = () => {
+			if (!window.google || !buttonRef.current) return;
+
+			window.google.accounts.id.initialize({
+				client_id: GOOGLE_CLIENT_ID,
+				callback: handleCredentialResponse,
+				auto_select: false,
+			});
+
+			window.google.accounts.id.renderButton(buttonRef.current, {
+				theme: "outline",
+				size: "large",
+				width: 300,
+				text: "signin_with",
+				shape: "rectangular",
+			});
+
+			initializedRef.current = true;
+		};
+
+		// GIS script might already be loaded
+		if (window.google) {
+			initGIS();
+		} else {
+			// Wait for the script to load
+			const checkInterval = setInterval(() => {
+				if (window.google) {
+					clearInterval(checkInterval);
+					initGIS();
+				}
+			}, 100);
+
+			// Clean up after 10s
+			const timeout = setTimeout(() => clearInterval(checkInterval), 10000);
+			return () => {
+				clearInterval(checkInterval);
+				clearTimeout(timeout);
+			};
 		}
-	}, [login, navigate]);
+	}, [handleCredentialResponse]);
 
 	return (
 		<div
@@ -63,25 +135,15 @@ export function LandingPage() {
 			>
 				Defeat enemies by solving math problems. Every card is a challenge!
 			</p>
-			<button
-				type="button"
-				onClick={handleGoogleSignIn}
-				style={{
-					display: "flex",
-					alignItems: "center",
-					gap: "var(--space-sm)",
-					padding: "var(--space-md) var(--space-xl)",
-					fontSize: "1.125rem",
-					fontWeight: 600,
-					background: "white",
-					color: "#333",
-					borderRadius: "var(--radius-md)",
-					border: "1px solid #ddd",
-					cursor: "pointer",
-				}}
-			>
-				Sign in with Google
-			</button>
+
+			{/* Google Sign-In button rendered by GIS SDK */}
+			<div ref={buttonRef} />
+
+			{!GOOGLE_CLIENT_ID && (
+				<p style={{ color: "var(--color-incorrect)", fontSize: "var(--font-size-small)" }}>
+					VITE_GOOGLE_CLIENT_ID not configured
+				</p>
+			)}
 		</div>
 	);
 }
