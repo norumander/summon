@@ -9,7 +9,14 @@
 		"lint": "biome check .",
 		"lint:fix": "biome check --write .",
 		"format": "biome format --write .",
-		"dev": "pnpm --filter summon dev"
+		"dev": "pnpm --filter summon dev",
+		"dev:server": "pnpm --filter summon server:dev",
+		"db:up": "docker compose up -d",
+		"db:down": "docker compose down",
+		"db:generate": "pnpm --filter summon db:generate",
+		"db:migrate": "pnpm --filter summon db:migrate",
+		"db:studio": "pnpm --filter summon db:studio",
+		"start": "docker compose up -d && pnpm db:migrate && concurrently \"pnpm dev:server\" \"pnpm dev\""
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^1.9.0"

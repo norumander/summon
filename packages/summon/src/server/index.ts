@@ -4,6 +4,9 @@
  * Starts the Fastify server with database and auth configured.
  */
 
+import dotenv from "dotenv";
+dotenv.config({ path: ".env.local" });
+dotenv.config();
 import { buildApp } from "./app.js";
 import { createDb } from "./db/index.js";
 import { GoogleAuthStrategy } from "./plugins/google-auth-strategy.js";
