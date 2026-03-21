@@ -66,15 +66,39 @@ export function CardHand({ hintedIndices = [] }: CardHandProps) {
 							gap: "var(--space-xs)",
 						}}
 					>
-						<span style={{ fontSize: "var(--font-size-card)", fontWeight: 700 }}>
-							{card.problem.operandA}
-						</span>
-						<span style={{ fontSize: "0.875rem", color: "var(--color-text-muted)" }}>
-							{card.problem.operationType.includes("SUB") ? "−" : "+"}
-						</span>
-						<span style={{ fontSize: "var(--font-size-card)", fontWeight: 700 }}>
-							{card.problem.operandB}
-						</span>
+						{card.problem.answerPosition === "LEFT" ? (
+							<>
+								<span
+									style={{
+										fontSize: "var(--font-size-card)",
+										fontWeight: 700,
+										color: "var(--color-accent)",
+									}}
+								>
+									?
+								</span>
+								<span style={{ fontSize: "0.875rem", color: "var(--color-text-muted)" }}>+</span>
+								<span style={{ fontSize: "var(--font-size-card)", fontWeight: 700 }}>
+									{card.problem.operandB}
+								</span>
+								<span style={{ fontSize: "0.75rem", color: "var(--color-text-muted)" }}>=</span>
+								<span style={{ fontSize: "var(--font-size-card)", fontWeight: 700 }}>
+									{card.problem.operandA}
+								</span>
+							</>
+						) : (
+							<>
+								<span style={{ fontSize: "var(--font-size-card)", fontWeight: 700 }}>
+									{card.problem.operandA}
+								</span>
+								<span style={{ fontSize: "0.875rem", color: "var(--color-text-muted)" }}>
+									{card.problem.operationType.includes("SUB") ? "−" : "+"}
+								</span>
+								<span style={{ fontSize: "var(--font-size-card)", fontWeight: 700 }}>
+									{card.problem.operandB}
+								</span>
+							</>
+						)}
 					</div>
 				);
 			})}

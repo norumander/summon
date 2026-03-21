@@ -203,7 +203,183 @@ export function BattlePage() {
 		const tierUnlockable = isBoss && progress ? canUnlockNextTier(progress, starsEarned) : false;
 		const nextTierNum = NEXT_TIER[currentTier];
 		const nextTierInfo = nextTierNum ? getTierInfo(nextTierNum) : null;
+		const currentTierInfo = getTierInfo(currentTier);
+		const completedCount = runMap.nodes.filter((n) => n.completed).length;
+		const totalNodes = runMap.nodes.length;
+		const starsPossible = useGameStore.getState().starsPossible;
 
+		// Boss defeat = run complete → show full run summary
+		if (isBoss) {
+			return (
+				<div
+					style={{
+						position: "relative",
+						width: "100%",
+						height: "100vh",
+						background: tierBg,
+						display: "flex",
+						flexDirection: "column",
+						alignItems: "center",
+						justifyContent: "center",
+						gap: "var(--space-lg)",
+						padding: "var(--space-lg)",
+					}}
+				>
+					<h1
+						style={{
+							fontSize: "2.5rem",
+							fontWeight: 700,
+							color: "var(--color-accent)",
+							textAlign: "center",
+						}}
+					>
+						Run Complete!
+					</h1>
+					<p
+						style={{
+							fontSize: "1.25rem",
+							color: currentTierInfo.color,
+							fontWeight: 600,
+						}}
+					>
+						{currentTierInfo.name} — Cleared
+					</p>
+
+					{/* Run stats card */}
+					<div
+						style={{
+							background: "var(--color-bg-surface)",
+							borderRadius: "var(--radius-lg)",
+							padding: "var(--space-xl)",
+							minWidth: 280,
+							display: "flex",
+							flexDirection: "column",
+							gap: "var(--space-md)",
+						}}
+					>
+						<div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+							<span style={{ color: "var(--color-text-muted)" }}>Stars Earned</span>
+							<span style={{ fontSize: "1.5rem", fontWeight: 700 }}>
+								★ {starsEarned}
+								{starsPossible > 0 ? ` / ${starsPossible}` : ""}
+							</span>
+						</div>
+						<div style={{ display: "flex", justifyContent: "space-between" }}>
+							<span style={{ color: "var(--color-text-muted)" }}>Encounters</span>
+							<span style={{ fontWeight: 600 }}>
+								{completedCount} / {totalNodes}
+							</span>
+						</div>
+						{starsPossible > 0 && (
+							<div style={{ display: "flex", justifyContent: "space-between" }}>
+								<span style={{ color: "var(--color-text-muted)" }}>Accuracy</span>
+								<span style={{ fontWeight: 600 }}>
+									{Math.round((starsEarned / starsPossible) * 100)}%
+								</span>
+							</div>
+						)}
+						{starsEarned === starsPossible && starsPossible > 0 && (
+							<div
+								style={{
+									textAlign: "center",
+									padding: "var(--space-sm)",
+									background: "var(--color-accent)",
+									color: "var(--color-bg)",
+									borderRadius: "var(--radius-md)",
+									fontWeight: 700,
+								}}
+							>
+								Perfect Run!
+							</div>
+						)}
+					</div>
+
+					{/* Tier unlock banner */}
+					{tierUnlockable && nextTierInfo && (
+						<div
+							style={{
+								padding: "var(--space-md) var(--space-xl)",
+								background: `linear-gradient(135deg, ${nextTierInfo.color}22, ${nextTierInfo.color}44)`,
+								border: `2px solid ${nextTierInfo.color}`,
+								borderRadius: "var(--radius-lg)",
+								textAlign: "center",
+							}}
+						>
+							<div style={{ fontSize: "1.25rem", fontWeight: 700, color: nextTierInfo.color }}>
+								New Challenge Unlocked!
+							</div>
+							<div style={{ color: "var(--color-text)", marginTop: "var(--space-xs)" }}>
+								{nextTierInfo.name}
+							</div>
+						</div>
+					)}
+
+					{/* Action buttons */}
+					<div
+						style={{
+							display: "flex",
+							gap: "var(--space-md)",
+							flexWrap: "wrap",
+							justifyContent: "center",
+						}}
+					>
+						{tierUnlockable && nextTierInfo && (
+							<button
+								type="button"
+								onClick={handleNextTier}
+								style={{
+									padding: "var(--space-md) var(--space-xl)",
+									fontSize: "1.25rem",
+									fontWeight: 700,
+									borderRadius: "var(--radius-md)",
+									background: nextTierInfo.color,
+									color: "white",
+								}}
+							>
+								Start {nextTierInfo.name}
+							</button>
+						)}
+						<button
+							type="button"
+							onClick={() => {
+								useGameStore.getState().endSession();
+								navigate("/battle");
+							}}
+							style={{
+								padding: "var(--space-md) var(--space-xl)",
+								fontSize: "1.125rem",
+								fontWeight: 600,
+								borderRadius: "var(--radius-md)",
+								background: tierUnlockable ? "var(--color-bg-surface)" : "var(--color-accent)",
+								color: tierUnlockable ? "var(--color-text)" : "var(--color-bg)",
+								border: "1px solid var(--color-text-muted)",
+							}}
+						>
+							Play Again
+						</button>
+						<button
+							type="button"
+							onClick={() => {
+								useGameStore.getState().endSession();
+								navigate("/home");
+							}}
+							style={{
+								padding: "var(--space-md) var(--space-xl)",
+								fontSize: "1rem",
+								borderRadius: "var(--radius-md)",
+								background: "none",
+								color: "var(--color-text-muted)",
+								border: "1px solid var(--color-text-muted)",
+							}}
+						>
+							Home
+						</button>
+					</div>
+				</div>
+			);
+		}
+
+		// Non-boss fight complete → brief popup, continue to map
 		return (
 			<div
 				style={{
@@ -221,93 +397,32 @@ export function BattlePage() {
 				<TierBadge tier={currentTier} />
 				<StarCounter />
 
-				<h2
-					style={{
-						fontSize: "2rem",
-						color: isBoss ? "var(--color-accent)" : "var(--color-correct)",
-					}}
-				>
-					{isBoss ? "Boss Defeated!" : "Enemy Defeated!"}
-				</h2>
+				<h2 style={{ fontSize: "2rem", color: "var(--color-correct)" }}>Enemy Defeated!</h2>
 
 				{lastEncounterStats && (
-					<div
-						style={{
-							background: "var(--color-bg-surface)",
-							borderRadius: "var(--radius-lg)",
-							padding: "var(--space-xl)",
-							minWidth: 240,
-							textAlign: "center",
-							display: "flex",
-							flexDirection: "column",
-							gap: "var(--space-md)",
-						}}
-					>
-						<div>
-							<span style={{ fontSize: "2rem" }}>★</span>
-							<span style={{ fontSize: "1.5rem", fontWeight: 700, marginLeft: "var(--space-sm)" }}>
-								+{lastEncounterStats.starsEarned}
-							</span>
-						</div>
-						<div style={{ fontSize: "var(--font-size-small)", color: "var(--color-text-muted)" }}>
-							Stars earned this fight
-						</div>
+					<div style={{ fontSize: "1.5rem", fontWeight: 700 }}>
+						★ +{lastEncounterStats.starsEarned}
 					</div>
 				)}
 
-				{isBoss && tierUnlockable && nextTierInfo && (
-					<div
-						style={{
-							padding: "var(--space-md) var(--space-xl)",
-							background: `linear-gradient(135deg, ${nextTierInfo.color}22, ${nextTierInfo.color}44)`,
-							border: `2px solid ${nextTierInfo.color}`,
-							borderRadius: "var(--radius-lg)",
-							textAlign: "center",
-						}}
-					>
-						<div style={{ fontSize: "1.25rem", fontWeight: 700, color: nextTierInfo.color }}>
-							New Challenge Unlocked!
-						</div>
-						<div style={{ color: "var(--color-text)", marginTop: "var(--space-xs)" }}>
-							{nextTierInfo.name}
-						</div>
-					</div>
-				)}
-
-				<div style={{ display: "flex", gap: "var(--space-md)" }}>
-					<button
-						type="button"
-						onClick={handleVictoryContinue}
-						style={{
-							padding: "var(--space-md) var(--space-xl)",
-							fontSize: "1.25rem",
-							fontWeight: 700,
-							borderRadius: "var(--radius-md)",
-							background: tierUnlockable ? "var(--color-bg-surface)" : "var(--color-accent)",
-							color: tierUnlockable ? "var(--color-text)" : "var(--color-bg)",
-							border: tierUnlockable ? "1px solid var(--color-text-muted)" : "none",
-						}}
-					>
-						{isBoss ? "View Results" : "Continue"}
-					</button>
-
-					{isBoss && tierUnlockable && nextTierInfo && (
-						<button
-							type="button"
-							onClick={handleNextTier}
-							style={{
-								padding: "var(--space-md) var(--space-xl)",
-								fontSize: "1.25rem",
-								fontWeight: 700,
-								borderRadius: "var(--radius-md)",
-								background: nextTierInfo.color,
-								color: "white",
-							}}
-						>
-							Start {nextTierInfo.name}
-						</button>
-					)}
+				<div style={{ color: "var(--color-text-muted)" }}>
+					{completedCount} / {totalNodes} encounters cleared
 				</div>
+
+				<button
+					type="button"
+					onClick={handleVictoryContinue}
+					style={{
+						padding: "var(--space-md) var(--space-xl)",
+						fontSize: "1.25rem",
+						fontWeight: 700,
+						borderRadius: "var(--radius-md)",
+						background: "var(--color-accent)",
+						color: "var(--color-bg)",
+					}}
+				>
+					Continue
+				</button>
 			</div>
 		);
 	}

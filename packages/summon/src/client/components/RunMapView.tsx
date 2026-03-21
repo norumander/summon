@@ -1,17 +1,20 @@
 /**
- * Run Map View (TASK-026)
- *
- * Shows the full 6-node map at run start.
- * Branch points visible (left = fight, right = mystery).
- * Player taps a node to proceed. Completed nodes visually distinguished.
+ * Run Map View — 3-node linear map (bottom to top).
+ * Fight 1 → Fight 2 → Boss
  */
 
-import type { MapNode, RunMap } from "../../shared/index.js";
+import type { RunMap } from "../../shared/index.js";
 
 const NODE_ICONS: Record<string, string> = {
 	fight: "⚔️",
 	mystery: "❓",
 	boss: "👑",
+};
+
+const NODE_LABELS: Record<string, string> = {
+	fight: "Fight",
+	mystery: "Mystery",
+	boss: "Boss",
 };
 
 interface RunMapViewProps {
@@ -24,15 +27,8 @@ export function RunMapView({ runMap, onSelectNode }: RunMapViewProps) {
 	const currentNode = nodes.find((n) => n.id === currentNodeId);
 	const availableNodes = currentNode?.nextNodes ?? [];
 
-	// Layout: vertical map, bottom-to-top (start at bottom, boss at top)
-	// Reversed: [6], [4, 5], [3], [1, 2], [0]
-	const rows: MapNode[][] = [
-		[nodes[6]],
-		[nodes[4], nodes[5]],
-		[nodes[3]],
-		[nodes[1], nodes[2]],
-		[nodes[0]],
-	];
+	// Bottom to top: reverse the node order
+	const reversedNodes = [...nodes].reverse();
 
 	return (
 		<div
@@ -40,84 +36,88 @@ export function RunMapView({ runMap, onSelectNode }: RunMapViewProps) {
 				display: "flex",
 				flexDirection: "column",
 				alignItems: "center",
-				gap: "var(--space-lg)",
+				gap: "var(--space-xl)",
 				padding: "var(--space-xl)",
 			}}
 		>
-			<h2 style={{ fontSize: "1.5rem", color: "var(--color-accent)" }}>Choose Your Path</h2>
+			{reversedNodes.map((node, idx) => {
+				const isAvailable = availableNodes.includes(node.id);
+				const isCompleted = node.completed;
+				const levelNum = nodes.length - idx;
 
-			{rows.map((row, rowIdx) => (
-				<div
-					key={rowIdx}
-					style={{
-						display: "flex",
-						gap: "var(--space-xl)",
-						justifyContent: "center",
-					}}
-				>
-					{row.map((node) => {
-						if (!node) return null;
-						const isCurrent = node.id === currentNodeId;
-						const isAvailable = availableNodes.includes(node.id);
-						const isCompleted = node.completed;
-
-						return (
-							<button
-								key={node.id}
-								type="button"
-								onClick={() => isAvailable && onSelectNode(node.id)}
-								disabled={!isAvailable}
+				return (
+					<div
+						key={node.id}
+						style={{
+							display: "flex",
+							flexDirection: "column",
+							alignItems: "center",
+							gap: "var(--space-xs)",
+						}}
+					>
+						{/* Connector line (except for top node) */}
+						{idx > 0 && (
+							<div
 								style={{
-									width: 80,
-									height: 80,
-									borderRadius: "50%",
-									display: "flex",
-									flexDirection: "column",
-									alignItems: "center",
-									justifyContent: "center",
-									gap: 2,
-									fontSize: "1.5rem",
-									background: isCompleted
-										? "var(--color-correct)"
-										: isCurrent
-											? "var(--color-accent)"
-											: isAvailable
-												? "var(--color-bg-surface)"
-												: "var(--color-bg)",
-									color:
-										isCompleted || isCurrent
-											? "var(--color-bg)"
-											: isAvailable
-												? "var(--color-text)"
-												: "var(--color-text-muted)",
-									border: isAvailable
-										? "3px solid var(--color-accent)"
-										: "2px solid var(--color-text-muted)",
-									opacity: isAvailable || isCompleted || isCurrent ? 1 : 0.4,
-									cursor: isAvailable ? "pointer" : "default",
-									transition: "all var(--duration-fast)",
+									width: 2,
+									height: 24,
+									background:
+										isCompleted || reversedNodes[idx - 1]?.completed
+											? "var(--color-correct)"
+											: "var(--color-text-muted)",
+									opacity: 0.3,
+									marginBottom: "var(--space-xs)",
 								}}
-							>
-								<span>{NODE_ICONS[node.type]}</span>
-								<span style={{ fontSize: "0.625rem" }}>HP {node.enemyHp}</span>
-							</button>
-						);
-					})}
-				</div>
-			))}
-
-			{/* Path lines (simplified) */}
-			<div
-				style={{
-					position: "absolute",
-					top: 0,
-					left: 0,
-					width: "100%",
-					height: "100%",
-					pointerEvents: "none",
-					zIndex: -1,
-				}}
-			/>
+							/>
+						)}
+						<button
+							type="button"
+							onClick={() => isAvailable && onSelectNode(node.id)}
+							disabled={!isAvailable}
+							style={{
+								width: 90,
+								height: 90,
+								borderRadius: "var(--radius-lg)",
+								display: "flex",
+								flexDirection: "column",
+								alignItems: "center",
+								justifyContent: "center",
+								gap: 4,
+								fontSize: "2rem",
+								background: isCompleted
+									? "var(--color-correct)"
+									: isAvailable
+										? "var(--color-bg-surface)"
+										: "var(--color-bg)",
+								color: isCompleted
+									? "var(--color-bg)"
+									: isAvailable
+										? "var(--color-text)"
+										: "var(--color-text-muted)",
+								border: isAvailable
+									? "3px solid var(--color-accent)"
+									: isCompleted
+										? "3px solid var(--color-correct)"
+										: "2px solid var(--color-text-muted)",
+								opacity: isAvailable || isCompleted ? 1 : 0.4,
+								cursor: isAvailable ? "pointer" : "default",
+								transition: "all var(--duration-fast)",
+							}}
+						>
+							<span>{NODE_ICONS[node.type]}</span>
+						</button>
+						<span
+							style={{
+								fontSize: "0.75rem",
+								color: isCompleted ? "var(--color-correct)" : "var(--color-text-muted)",
+								fontWeight: isAvailable ? 600 : 400,
+							}}
+						>
+							{NODE_LABELS[node.type]} {levelNum}
+						</span>
+					</div>
+				);
+			})}
 		</div>
 	);
 }

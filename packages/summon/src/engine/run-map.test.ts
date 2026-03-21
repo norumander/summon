@@ -1,29 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { MYSTERY_ROOM_HP_MULTIPLIER, Tier } from "../shared/index.js";
+import { Tier } from "../shared/index.js";
 import { generateRunMap } from "./run-map.js";
 
 describe("generateRunMap", () => {
-	it("generates a map with the correct number of nodes", () => {
+	it("generates a 3-node map (2 fights + 1 boss)", () => {
 		const map = generateRunMap("seed-1", Tier.ADDITION_BASIC);
-		// 4 fights + 2 mystery + 1 boss = 7 nodes, but branch points share nodes
-		// Structure: start → branch1 (fight OR mystery) → reconverge → branch2 (fight OR mystery) → reconverge → boss
-		// Total unique nodes should reflect the linear map with branch structure
-		expect(map.nodes.length).toBeGreaterThanOrEqual(6);
+		expect(map.nodes).toHaveLength(3);
 	});
 
-	it("has exactly 1 boss node", () => {
-		const map = generateRunMap("seed-1", Tier.ADDITION_BASIC);
-		const bossNodes = map.nodes.filter((n) => n.type === "boss");
-		expect(bossNodes).toHaveLength(1);
-	});
-
-	it("has fight and mystery nodes", () => {
+	it("has exactly 2 fight nodes and 1 boss node", () => {
 		const map = generateRunMap("seed-1", Tier.ADDITION_BASIC);
 		const fights = map.nodes.filter((n) => n.type === "fight");
-		const mysteries = map.nodes.filter((n) => n.type === "mystery");
+		const bosses = map.nodes.filter((n) => n.type === "boss");
+		expect(fights).toHaveLength(2);
+		expect(bosses).toHaveLength(1);
+	});
 
-		expect(fights.length).toBeGreaterThanOrEqual(2);
-		expect(mysteries.length).toBeGreaterThanOrEqual(1);
+	it("nodes are linear: 0→1→2", () => {
+		const map = generateRunMap("seed-1", Tier.ADDITION_BASIC);
+		expect(map.nodes[0].nextNodes).toEqual([1]);
+		expect(map.nodes[1].nextNodes).toEqual([2]);
+		expect(map.nodes[2].nextNodes).toEqual([]);
 	});
 
 	it("produces the same map for the same seed (deterministic)", () => {
@@ -40,28 +37,10 @@ describe("generateRunMap", () => {
 	it("produces different maps for different seeds", () => {
 		const map1 = generateRunMap("seed-a", Tier.ADDITION_BASIC);
 		const map2 = generateRunMap("seed-b", Tier.ADDITION_BASIC);
-
-		// Maps may coincidentally match, but HP values should differ for most seeds
 		const hp1 = map1.nodes.map((n) => n.enemyHp);
 		const hp2 = map2.nodes.map((n) => n.enemyHp);
 		const allSame = hp1.every((hp, i) => hp === hp2[i]);
-		// Probabilistically, different seeds should produce different maps
-		// (not guaranteed, but very likely)
 		expect(allSame).toBe(false);
-	});
-
-	it("mystery rooms have HP within the 1.4x standard range", () => {
-		const map = generateRunMap("seed-hp", Tier.ADDITION_BASIC);
-		const mysteries = map.nodes.filter((n) => n.type === "mystery");
-		// Tier 1: standard HP range [9, 15], so mystery HP = round(base * 1.4)
-		// Min: round(9 * 1.4) = 13, Max: round(15 * 1.4) = 21
-		const minExpected = Math.round(9 * MYSTERY_ROOM_HP_MULTIPLIER);
-		const maxExpected = Math.round(15 * MYSTERY_ROOM_HP_MULTIPLIER);
-
-		for (const mystery of mysteries) {
-			expect(mystery.enemyHp).toBeGreaterThanOrEqual(minExpected);
-			expect(mystery.enemyHp).toBeLessThanOrEqual(maxExpected);
-		}
 	});
 
 	it("boss HP is higher than standard fights", () => {
@@ -93,10 +72,13 @@ describe("generateRunMap", () => {
 		}
 	});
 
-	it("boss node has no next nodes", () => {
-		const map = generateRunMap("seed-end", Tier.ADDITION_BASIC);
-		const boss = map.nodes.find((n) => n.type === "boss");
-		expect(boss).toBeDefined();
-		expect(boss?.nextNodes).toEqual([]);
+	it("ascension scales enemy HP", () => {
+		const base = generateRunMap("seed-asc", Tier.ADDITION_BASIC, 0);
+		const asc2 = generateRunMap("seed-asc", Tier.ADDITION_BASIC, 2);
+
+		// Ascension 2: HP * 1.4
+		for (let i = 0; i < base.nodes.length; i++) {
+			expect(asc2.nodes[i].enemyHp).toBeGreaterThan(base.nodes[i].enemyHp);
+		}
 	});
 });
