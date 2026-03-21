@@ -2,7 +2,7 @@
 
 ## Current Focus
 
-Remaining UI: animations (TASK-024), shape matching UI (TASK-025), run map screen (TASK-026), sync indicator (TASK-028). Then integration and polish.
+Final polish: sound effects (TASK-033), performance verification (TASK-034), E2E tests (TASK-036).
 
 ## Tasks
 
@@ -339,7 +339,7 @@ Remaining UI: animations (TASK-024), shape matching UI (TASK-025), run map scree
 - **Notes:** Stories: STORY-006. DI-2 and DI-6 are golden.
 
 #### TASK-024: Game animations
-- **Status:** TODO
+- **Status:** DONE (2026-03-20)
 - **Priority:** P1
 - **Description:** Implement all battle animations using GSAP + Pixi: correct answer dodge (350–400ms), unmatched step-aside (250–300ms), wrong answer ouch (≤400ms), enemy attack (Tier 3+, <600ms), enemy defeat dissolve. All under 800ms. Respect prefers-reduced-motion.
 - **Acceptance Criteria:**
@@ -355,7 +355,7 @@ Remaining UI: animations (TASK-024), shape matching UI (TASK-025), run map scree
 - **Notes:** Stories: STORY-006, STORY-009. QA-1 is golden.
 
 #### TASK-025: Shape matching UI (Tiers 1–2 dormant, Tier 3+ active)
-- **Status:** TODO
+- **Status:** DONE (2026-03-20)
 - **Priority:** P1
 - **Description:** Implement shape display on cards (all tiers) and enemy shape pattern (Tier 3+). Tiers 1–2: shapes visible but dormant (no enemy pattern, full damage always, full dodge always). Tier 3+: enemy shows 3-shape pattern, matched = full damage + dodge, unmatched = half damage + step-aside. Tutorial overlay on first Tier 3 encounter.
 - **Acceptance Criteria:**
@@ -370,7 +370,7 @@ Remaining UI: animations (TASK-024), shape matching UI (TASK-025), run map scree
 - **Notes:** Stories: STORY-016, STORY-017.
 
 #### TASK-026: Run map screen
-- **Status:** TODO
+- **Status:** DONE (2026-03-20)
 - **Priority:** P1
 - **Description:** Implement the run map visualization. Shows the full 6-node map at run start with branch points, fight/mystery icons, and boss at the end. Player navigates by tapping a node to proceed.
 - **Acceptance Criteria:**
@@ -424,7 +424,7 @@ Remaining UI: animations (TASK-024), shape matching UI (TASK-025), run map scree
 ### Integration & Polish
 
 #### TASK-030: Error classification and answer logging
-- **Status:** TODO
+- **Status:** DONE (2026-03-20)
 - **Priority:** P1
 - **Description:** Implement error classification heuristics (fact, component, strategy, won't-do, struggle-timeout) and full answer logging with all fields per PRD §Core 8. Integrate with combat flow.
 - **Acceptance Criteria:**
@@ -435,7 +435,7 @@ Remaining UI: animations (TASK-024), shape matching UI (TASK-025), run map scree
   - [ ] `was_first_attempt` correctly distinguishes initial vs corrected accuracy
 
 #### TASK-031: Full game flow integration
-- **Status:** TODO
+- **Status:** DONE (2026-03-20)
 - **Priority:** P0
 - **Description:** Wire together all modules: start run → map → encounter → card draw → play card → answer → animation → damage → EC protocol → turn end → enemy attack → encounter end → next node → boss → summary → mastery check. End-to-end flow works.
 - **Acceptance Criteria:**
@@ -448,7 +448,7 @@ Remaining UI: animations (TASK-024), shape matching UI (TASK-025), run map scree
   - [ ] Sync queue drains when online
 
 #### TASK-032: Regression indicator
-- **Status:** TODO
+- **Status:** DONE (2026-03-20)
 - **Priority:** P2
 - **Description:** Implement subtle UI indicator when accuracy on a previously mastered tier drops below 70% over 10 consecutive problems.
 - **Acceptance Criteria:**
@@ -480,7 +480,7 @@ Remaining UI: animations (TASK-024), shape matching UI (TASK-025), run map scree
   - [ ] Code splitting for battle screen (lazy loaded)
 
 #### TASK-035: Accessibility
-- **Status:** TODO
+- **Status:** DONE (2026-03-20)
 - **Priority:** P1
 - **Description:** Implement WCAG 2.1 AA compliance: contrast ratios, focus states, color not sole differentiator, prefers-reduced-motion, numeric keypad on mobile, ≥48px problem display.
 - **Acceptance Criteria:**
