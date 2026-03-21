@@ -1,20 +1,21 @@
 /**
  * Battle Page — the main gameplay screen.
  * Three phases: Map → Fight → Victory → Map → ... → Boss → Summary
- * Lazy loaded for TTI optimization (PF-1).
+ * Tier unlock check after boss defeat → option to start next tier.
  */
 
 import { useCallback, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { checkTierUnlock } from "../../engine/mastery.js";
 import { generateRunMap } from "../../engine/run-map.js";
 import { type StudentProgressState, TIER_CONFIGS, Tier } from "../../shared/index.js";
 import { RunMapView } from "../components/RunMapView.js";
+import { TIER_BACKGROUNDS, TierBadge, getTierInfo } from "../components/TierBadge.js";
 import { BattleOverlay } from "../components/battle/BattleOverlay.js";
 import { BattleScene } from "../components/battle/BattleScene.js";
 import { StarCounter } from "../components/battle/StarCounter.js";
 import { useGameStore } from "../state/game-store.js";
 
-/** Create default progress for a new student. */
 function createDefaultProgress(studentId: string): StudentProgressState {
 	return {
 		studentId,
@@ -33,6 +34,23 @@ function createDefaultProgress(studentId: string): StudentProgressState {
 	};
 }
 
+function canUnlockNextTier(progress: StudentProgressState, starsEarned: number): boolean {
+	const currentTier = progress.currentActiveTier;
+	if (currentTier >= 6) return false;
+
+	const mastery = progress.tierMastery[currentTier as Tier];
+	if (!mastery) return false;
+
+	const tierConfig = TIER_CONFIGS[currentTier as Tier];
+	const result = checkTierUnlock(mastery, currentTier as Tier, {
+		starsEarned,
+		starThreshold: tierConfig.starThreshold,
+	});
+	return result.unlocked;
+}
+
+const NEXT_TIER: Record<number, number> = { 1: 2, 2: 3, 3: 4, 4: 5, 5: 6 };
+
 export function BattlePage() {
 	const navigate = useNavigate();
 	const progress = useGameStore((s) => s.progress);
@@ -41,17 +59,17 @@ export function BattlePage() {
 	const userId = useGameStore((s) => s.userId);
 	const runPhase = useGameStore((s) => s.runPhase);
 	const lastEncounterStats = useGameStore((s) => s.lastEncounterStats);
+	const starsEarned = useGameStore((s) => s.starsEarned);
 
 	const currentTier = (progress?.currentActiveTier ?? 1) as Tier;
+	const tierBg = TIER_BACKGROUNDS[currentTier] ?? TIER_BACKGROUNDS[1];
 
-	// Ensure progress exists
 	useEffect(() => {
 		if (!progress && userId) {
 			useGameStore.getState().setProgress(createDefaultProgress(userId));
 		}
 	}, [progress, userId]);
 
-	// Initialize session and run map if not started
 	useEffect(() => {
 		if (!session && progress) {
 			const seed = crypto.randomUUID();
@@ -79,13 +97,11 @@ export function BattlePage() {
 				},
 				map,
 			);
-			// Auto-start the first encounter (node 0)
 			useGameStore.getState().advanceToNode(0);
 			useGameStore.getState().startEncounter(map.nodes[0], currentTier);
 		}
 	}, [session, currentTier, progress]);
 
-	// Handle node selection from the map
 	const handleSelectNode = useCallback(
 		(nodeId: number) => {
 			if (!runMap) return;
@@ -97,7 +113,6 @@ export function BattlePage() {
 		[runMap, currentTier],
 	);
 
-	// Handle "Continue" from victory popup → go back to map (or summary if boss)
 	const handleVictoryContinue = useCallback(() => {
 		if (!runMap) return;
 		const currentNode = runMap.nodes.find((n) => n.id === runMap.currentNodeId);
@@ -108,10 +123,47 @@ export function BattlePage() {
 		}
 	}, [runMap, navigate]);
 
+	const handleNextTier = useCallback(() => {
+		if (!progress) return;
+		const next = NEXT_TIER[progress.currentActiveTier];
+		if (!next) return;
+
+		const updatedProgress: StudentProgressState = {
+			...progress,
+			currentActiveTier: next as Tier,
+			tierMastery: {
+				...progress.tierMastery,
+				[progress.currentActiveTier]: {
+					...(progress.tierMastery[progress.currentActiveTier as Tier] ?? {
+						accuracyWindow: [],
+						regressionFlag: false,
+					}),
+					isMastered: true,
+					masteredAt: new Date().toISOString(),
+				},
+				[next]: {
+					accuracyWindow: [],
+					isMastered: false,
+					masteredAt: null,
+					regressionFlag: false,
+				},
+			},
+		};
+
+		useGameStore.getState().setProgress(updatedProgress);
+		useGameStore.getState().endSession();
+	}, [progress]);
+
 	if (!runMap) {
 		return (
 			<div
-				style={{ display: "flex", justifyContent: "center", alignItems: "center", height: "100vh" }}
+				style={{
+					display: "flex",
+					justifyContent: "center",
+					alignItems: "center",
+					height: "100vh",
+					background: tierBg,
+				}}
 			>
 				Loading...
 			</div>
@@ -126,13 +178,14 @@ export function BattlePage() {
 					position: "relative",
 					width: "100%",
 					height: "100vh",
-					background: "linear-gradient(180deg, #1a1a3e 0%, #0f0f2a 100%)",
+					background: tierBg,
 					display: "flex",
 					flexDirection: "column",
 					alignItems: "center",
 					justifyContent: "center",
 				}}
 			>
+				<TierBadge tier={currentTier} />
 				<StarCounter />
 				<RunMapView runMap={runMap} onSelectNode={handleSelectNode} />
 			</div>
@@ -143,6 +196,9 @@ export function BattlePage() {
 	if (runPhase === "victory") {
 		const currentNode = runMap.nodes.find((n) => n.id === runMap.currentNodeId);
 		const isBoss = currentNode?.type === "boss";
+		const tierUnlockable = isBoss && progress ? canUnlockNextTier(progress, starsEarned) : false;
+		const nextTierNum = NEXT_TIER[currentTier];
+		const nextTierInfo = nextTierNum ? getTierInfo(nextTierNum) : null;
 
 		return (
 			<div
@@ -150,7 +206,7 @@ export function BattlePage() {
 					position: "relative",
 					width: "100%",
 					height: "100vh",
-					background: "linear-gradient(180deg, #1a1a3e 0%, #0f0f2a 100%)",
+					background: tierBg,
 					display: "flex",
 					flexDirection: "column",
 					alignItems: "center",
@@ -158,6 +214,7 @@ export function BattlePage() {
 					gap: "var(--space-xl)",
 				}}
 			>
+				<TierBadge tier={currentTier} />
 				<StarCounter />
 
 				<h2
@@ -194,20 +251,59 @@ export function BattlePage() {
 					</div>
 				)}
 
-				<button
-					type="button"
-					onClick={handleVictoryContinue}
-					style={{
-						padding: "var(--space-md) var(--space-xl)",
-						fontSize: "1.25rem",
-						fontWeight: 700,
-						borderRadius: "var(--radius-md)",
-						background: "var(--color-accent)",
-						color: "var(--color-bg)",
-					}}
-				>
-					{isBoss ? "View Results" : "Continue"}
-				</button>
+				{isBoss && tierUnlockable && nextTierInfo && (
+					<div
+						style={{
+							padding: "var(--space-md) var(--space-xl)",
+							background: `linear-gradient(135deg, ${nextTierInfo.color}22, ${nextTierInfo.color}44)`,
+							border: `2px solid ${nextTierInfo.color}`,
+							borderRadius: "var(--radius-lg)",
+							textAlign: "center",
+						}}
+					>
+						<div style={{ fontSize: "1.25rem", fontWeight: 700, color: nextTierInfo.color }}>
+							New Challenge Unlocked!
+						</div>
+						<div style={{ color: "var(--color-text)", marginTop: "var(--space-xs)" }}>
+							{nextTierInfo.name}
+						</div>
+					</div>
+				)}
+
+				<div style={{ display: "flex", gap: "var(--space-md)" }}>
+					<button
+						type="button"
+						onClick={handleVictoryContinue}
+						style={{
+							padding: "var(--space-md) var(--space-xl)",
+							fontSize: "1.25rem",
+							fontWeight: 700,
+							borderRadius: "var(--radius-md)",
+							background: tierUnlockable ? "var(--color-bg-surface)" : "var(--color-accent)",
+							color: tierUnlockable ? "var(--color-text)" : "var(--color-bg)",
+							border: tierUnlockable ? "1px solid var(--color-text-muted)" : "none",
+						}}
+					>
+						{isBoss ? "View Results" : "Continue"}
+					</button>
+
+					{isBoss && tierUnlockable && nextTierInfo && (
+						<button
+							type="button"
+							onClick={handleNextTier}
+							style={{
+								padding: "var(--space-md) var(--space-xl)",
+								fontSize: "1.25rem",
+								fontWeight: 700,
+								borderRadius: "var(--radius-md)",
+								background: nextTierInfo.color,
+								color: "white",
+							}}
+						>
+							Start {nextTierInfo.name}
+						</button>
+					)}
+				</div>
 			</div>
 		);
 	}
@@ -216,6 +312,7 @@ export function BattlePage() {
 	return (
 		<div style={{ position: "relative", width: "100%", height: "100vh", overflow: "hidden" }}>
 			<BattleScene />
+			<TierBadge tier={currentTier} />
 			<BattleOverlay />
 		</div>
 	);
