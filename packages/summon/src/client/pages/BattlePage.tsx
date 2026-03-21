@@ -80,8 +80,9 @@ export function BattlePage() {
 				},
 				map,
 			);
-			// Start on the map
-			useGameStore.getState().goToMap();
+			// Auto-start the first encounter (node 0)
+			useGameStore.getState().advanceToNode(0);
+			useGameStore.getState().startEncounter(map.nodes[0], currentTier);
 		}
 	}, [session, currentTier, progress]);
 

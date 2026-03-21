@@ -24,14 +24,14 @@ export function RunMapView({ runMap, onSelectNode }: RunMapViewProps) {
 	const currentNode = nodes.find((n) => n.id === currentNodeId);
 	const availableNodes = currentNode?.nextNodes ?? [];
 
-	// Layout: vertical linear map with branches shown side-by-side
-	// Rows: [0], [1, 2], [3], [4, 5], [6]
+	// Layout: vertical map, bottom-to-top (start at bottom, boss at top)
+	// Reversed: [6], [4, 5], [3], [1, 2], [0]
 	const rows: MapNode[][] = [
-		[nodes[0]],
-		[nodes[1], nodes[2]],
-		[nodes[3]],
-		[nodes[4], nodes[5]],
 		[nodes[6]],
+		[nodes[4], nodes[5]],
+		[nodes[3]],
+		[nodes[1], nodes[2]],
+		[nodes[0]],
 	];
 
 	return (
