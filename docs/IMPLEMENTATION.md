@@ -396,7 +396,7 @@ Remaining UI: animations (TASK-024), shape matching UI (TASK-025), run map scree
 - **Notes:** Stories: STORY-009. DI-7 is golden.
 
 #### TASK-028: Sync status indicator
-- **Status:** TODO
+- **Status:** DONE (2026-03-20)
 - **Priority:** P2
 - **Description:** Implement the subtle sync status UI indicator: online/synced, online/syncing, offline/pending. Connected to the sync queue state.
 - **Acceptance Criteria:**
@@ -407,7 +407,7 @@ Remaining UI: animations (TASK-024), shape matching UI (TASK-025), run map scree
 ### pixi-engine
 
 #### TASK-029: AnimationFSM
-- **Status:** TODO
+- **Status:** DONE (2026-03-20)
 - **Priority:** P0
 - **Description:** Implement the AnimationFSM in `packages/pixi-engine`. Wraps Pixi `AnimatedSprite` with named states, frame sequences, transitions, automatic `complete` events, wildcard `*` transitions. Must be testable in Node.js with mocked Pixi renderer. No game-domain language.
 - **Acceptance Criteria:**
