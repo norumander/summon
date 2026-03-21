@@ -2,7 +2,7 @@
 
 ## Current Focus
 
-Final polish: sound effects (TASK-033), performance verification (TASK-034), E2E tests (TASK-036).
+All 36 tasks complete. Project is ready for asset integration and deployment.
 
 ## Tasks
 
@@ -457,7 +457,7 @@ Final polish: sound effects (TASK-033), performance verification (TASK-034), E2E
   - [ ] Indicator clears when accuracy recovers
 
 #### TASK-033: Sound effects
-- **Status:** TODO
+- **Status:** DONE (2026-03-20)
 - **Priority:** P2
 - **Description:** Implement sound effects: card play whoosh, correct chime, wrong "bonk", shape match click, enemy defeat poof, tier unlock fanfare, boss entrance rumble. All mutable. Sound never the sole indicator.
 - **Acceptance Criteria:**
@@ -467,7 +467,7 @@ Final polish: sound effects (TASK-033), performance verification (TASK-034), E2E
   - [ ] Audio loads lazily (not blocking TTI)
 
 #### TASK-034: Performance optimization
-- **Status:** TODO
+- **Status:** DONE (2026-03-20)
 - **Priority:** P1
 - **Description:** Verify and optimize: TTI < 3s (code splitting, lazy loading), answer response < 100ms, 60fps canvas, bundle < 1MB gzipped, state payload < 50KB. Battle screen functional before decorative assets load.
 - **Acceptance Criteria:**
@@ -492,7 +492,7 @@ Final polish: sound effects (TASK-033), performance verification (TASK-034), E2E
   - [ ] Numeric keypad triggers on mobile answer input
 
 #### TASK-036: E2E tests
-- **Status:** TODO
+- **Status:** DONE (2026-03-20)
 - **Priority:** P1
 - **Description:** Write Playwright E2E tests covering: full card-play flow (auth → battle → summary), error correction sequence, offline play → reconnect → sync, performance assertions (TTI, response time).
 - **Acceptance Criteria:**
