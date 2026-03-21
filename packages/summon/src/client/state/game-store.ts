@@ -1,0 +1,287 @@
+/**
+ * Zustand Game Store
+ *
+ * Runtime game state — serializable, optimistic updates with server reconciliation.
+ * Source of truth while playing. Hydrated from server on login.
+ */
+
+import { create } from "zustand";
+import {
+	CARD_COST,
+	type Card,
+	ENERGY_PER_TURN,
+	type ErrorCorrectionEntry,
+	type MapNode,
+	type Problem,
+	RoomType,
+	type RunMap,
+	type SRSEntry,
+	type SessionState,
+	type ShapeType,
+	type StudentProgressState,
+	SyncStatus,
+	Tier,
+	type TierMasteryState,
+} from "../../shared/index.js";
+
+/** Answer submission result. */
+export interface AnswerResult {
+	isCorrect: boolean;
+	wasFirstAttempt: boolean;
+	damage: number;
+	starsAwarded: number;
+	enemyDefeated: boolean;
+}
+
+/** The complete game store state. */
+export interface GameStoreState {
+	// Auth
+	isAuthenticated: boolean;
+	userId: string | null;
+	displayName: string | null;
+	email: string | null;
+	avatarIndex: number;
+	gradeLevel: number;
+	isNewUser: boolean;
+
+	// Progress
+	progress: StudentProgressState | null;
+
+	// Session
+	session: SessionState | null;
+	runMap: RunMap | null;
+
+	// Combat
+	enemyHp: number;
+	enemyMaxHp: number;
+	energy: number;
+	hand: Card[];
+	turnNumber: number;
+	roomType: RoomType;
+	currentTier: Tier;
+	shapePattern: ShapeType[] | null;
+	matchedShapes: ShapeType[];
+
+	// Stars
+	starsEarned: number;
+	starsPossible: number;
+
+	// Error correction
+	errorCorrectionQueue: ErrorCorrectionEntry[];
+
+	// SRS
+	srsQueue: SRSEntry[];
+
+	// Massed practice
+	massedPracticeActive: boolean;
+	massedPracticeRemaining: number;
+
+	// Sync
+	syncStatus: SyncStatus;
+	pendingEventCount: number;
+
+	// UI state
+	selectedCardIndex: number | null;
+	answerOverlayOpen: boolean;
+	currentProblem: Problem | null;
+}
+
+/** Game store actions. */
+export interface GameStoreActions {
+	// Auth
+	setAuth: (user: {
+		userId: string;
+		email: string;
+		displayName: string;
+		avatarIndex: number;
+		gradeLevel: number;
+		isNewUser: boolean;
+	}) => void;
+	clearAuth: () => void;
+
+	// Progress
+	setProgress: (progress: StudentProgressState) => void;
+	updateTierMastery: (tier: Tier, mastery: TierMasteryState) => void;
+
+	// Session
+	startSession: (session: SessionState, runMap: RunMap) => void;
+	endSession: () => void;
+
+	// Combat
+	startEncounter: (node: MapNode, tier: Tier) => void;
+	setHand: (cards: Card[]) => void;
+	selectCard: (index: number | null) => void;
+	openAnswerOverlay: (problem: Problem) => void;
+	closeAnswerOverlay: () => void;
+	applyAnswerResult: (result: AnswerResult) => void;
+	endTurn: () => void;
+	removeCardFromHand: (index: number) => void;
+
+	// Sync
+	setSyncStatus: (status: SyncStatus) => void;
+	setPendingEventCount: (count: number) => void;
+
+	// Reset
+	reset: () => void;
+}
+
+const initialState: GameStoreState = {
+	isAuthenticated: false,
+	userId: null,
+	displayName: null,
+	email: null,
+	avatarIndex: 0,
+	gradeLevel: 1,
+	isNewUser: false,
+
+	progress: null,
+	session: null,
+	runMap: null,
+
+	enemyHp: 0,
+	enemyMaxHp: 0,
+	energy: ENERGY_PER_TURN,
+	hand: [],
+	turnNumber: 1,
+	roomType: RoomType.ENCOUNTER,
+	currentTier: Tier.ADDITION_BASIC,
+	shapePattern: null,
+	matchedShapes: [],
+
+	starsEarned: 0,
+	starsPossible: 0,
+
+	errorCorrectionQueue: [],
+	srsQueue: [],
+
+	massedPracticeActive: false,
+	massedPracticeRemaining: 0,
+
+	syncStatus: SyncStatus.ONLINE_SYNCED,
+	pendingEventCount: 0,
+
+	selectedCardIndex: null,
+	answerOverlayOpen: false,
+	currentProblem: null,
+};
+
+export const useGameStore = create<GameStoreState & GameStoreActions>((set) => ({
+	...initialState,
+
+	setAuth: (user) =>
+		set({
+			isAuthenticated: true,
+			userId: user.userId,
+			email: user.email,
+			displayName: user.displayName,
+			avatarIndex: user.avatarIndex,
+			gradeLevel: user.gradeLevel,
+			isNewUser: user.isNewUser,
+		}),
+
+	clearAuth: () =>
+		set({
+			isAuthenticated: false,
+			userId: null,
+			displayName: null,
+			email: null,
+			avatarIndex: 0,
+			gradeLevel: 1,
+			isNewUser: false,
+		}),
+
+	setProgress: (progress) => set({ progress }),
+
+	updateTierMastery: (tier, mastery) =>
+		set((state) => {
+			if (!state.progress) return {};
+			return {
+				progress: {
+					...state.progress,
+					tierMastery: {
+						...state.progress.tierMastery,
+						[tier]: mastery,
+					},
+				},
+			};
+		}),
+
+	startSession: (session, runMap) =>
+		set({
+			session,
+			runMap,
+			starsEarned: 0,
+			starsPossible: 0,
+		}),
+
+	endSession: () =>
+		set({
+			session: null,
+			runMap: null,
+			hand: [],
+			selectedCardIndex: null,
+			answerOverlayOpen: false,
+			currentProblem: null,
+		}),
+
+	startEncounter: (node, tier) =>
+		set({
+			enemyHp: node.enemyHp,
+			enemyMaxHp: node.enemyHp,
+			energy: ENERGY_PER_TURN,
+			hand: [],
+			turnNumber: 1,
+			roomType: node.type === "mystery" ? RoomType.MYSTERY : RoomType.ENCOUNTER,
+			currentTier: tier,
+			shapePattern: node.shapePattern,
+			matchedShapes: [],
+			selectedCardIndex: null,
+			answerOverlayOpen: false,
+			currentProblem: null,
+		}),
+
+	setHand: (cards) => set({ hand: cards }),
+
+	selectCard: (index) => set({ selectedCardIndex: index }),
+
+	openAnswerOverlay: (problem) =>
+		set({
+			answerOverlayOpen: true,
+			currentProblem: problem,
+		}),
+
+	closeAnswerOverlay: () =>
+		set({
+			answerOverlayOpen: false,
+			currentProblem: null,
+			selectedCardIndex: null,
+		}),
+
+	applyAnswerResult: (result) =>
+		set((state) => ({
+			enemyHp: Math.max(0, state.enemyHp - result.damage),
+			energy: state.energy - CARD_COST,
+			starsEarned: state.starsEarned + result.starsAwarded,
+			starsPossible: state.starsPossible + (state.roomType === RoomType.MYSTERY ? 2 : 1),
+			answerOverlayOpen: false,
+			currentProblem: null,
+			selectedCardIndex: null,
+		})),
+
+	endTurn: () =>
+		set((state) => ({
+			energy: ENERGY_PER_TURN,
+			turnNumber: state.turnNumber + 1,
+			matchedShapes: [],
+		})),
+
+	removeCardFromHand: (index) =>
+		set((state) => ({
+			hand: state.hand.filter((_, i) => i !== index),
+		})),
+
+	setSyncStatus: (status) => set({ syncStatus: status }),
+	setPendingEventCount: (count) => set({ pendingEventCount: count }),
+
+	reset: () => set(initialState),
+}));
