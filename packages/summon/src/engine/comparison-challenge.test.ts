@@ -22,6 +22,22 @@ describe("generateComparison", () => {
 		const challenge = generateComparison(0, 10);
 		expect(challenge.displayText).toMatch(/^(Bigger than|Smaller than|Equal to) \d+$/);
 	});
+
+	it("guarantees at least one hand answer satisfies the challenge", () => {
+		const handAnswers = [3, 8, 5, 10, 2];
+		for (let i = 0; i < 100; i++) {
+			const challenge = generateComparison(0, 18, handAnswers);
+			const matching = handAnswers.filter((a) => checkComparison(a, challenge));
+			expect(matching.length).toBeGreaterThanOrEqual(1);
+		}
+	});
+
+	it("works with a single-answer hand", () => {
+		for (let i = 0; i < 50; i++) {
+			const challenge = generateComparison(0, 10, [5]);
+			expect(checkComparison(5, challenge)).toBe(true);
+		}
+	});
 });
 
 describe("checkComparison", () => {

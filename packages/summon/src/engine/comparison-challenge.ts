@@ -19,33 +19,77 @@ export interface ComparisonChallenge {
 	displayText: string;
 }
 
-/** Generate a random comparison challenge appropriate for the answer range. */
-export function generateComparison(minAnswer: number, maxAnswer: number): ComparisonChallenge {
+/**
+ * Generate a random comparison challenge guaranteed to be satisfiable
+ * by at least one answer in the hand.
+ *
+ * @param handAnswers - The correct answers of cards currently in hand.
+ *   If empty, falls back to range-based generation.
+ * @param minAnswer - Minimum possible answer for the tier.
+ * @param maxAnswer - Maximum possible answer for the tier.
+ */
+export function generateComparison(
+	minAnswer: number,
+	maxAnswer: number,
+	handAnswers: number[] = [],
+): ComparisonChallenge {
 	const operators: ComparisonOp[] = ["greater", "less", "equal"];
-	const operator = operators[Math.floor(Math.random() * operators.length)];
 
-	// Pick a target that makes the challenge achievable but not trivial
+	if (handAnswers.length > 0) {
+		// Pick a random answer from the hand, then build a comparison it satisfies
+		const pivotAnswer = handAnswers[Math.floor(Math.random() * handAnswers.length)];
+
+		// Build candidate comparisons that this answer satisfies
+		const candidates: ComparisonChallenge[] = [];
+
+		// "Equal to X" — always works with the pivot
+		candidates.push({
+			targetNumber: pivotAnswer,
+			operator: "equal",
+			displayText: formatComparison("equal", pivotAnswer),
+		});
+
+		// "Bigger than X" where X < pivotAnswer
+		if (pivotAnswer > minAnswer) {
+			const target = minAnswer + Math.floor(Math.random() * pivotAnswer);
+			candidates.push({
+				targetNumber: target,
+				operator: "greater",
+				displayText: formatComparison("greater", target),
+			});
+		}
+
+		// "Smaller than X" where X > pivotAnswer
+		if (pivotAnswer < maxAnswer) {
+			const target = pivotAnswer + 1 + Math.floor(Math.random() * (maxAnswer - pivotAnswer));
+			candidates.push({
+				targetNumber: target,
+				operator: "less",
+				displayText: formatComparison("less", target),
+			});
+		}
+
+		return candidates[Math.floor(Math.random() * candidates.length)];
+	}
+
+	// Fallback: range-based generation (no hand data)
+	const operator = operators[Math.floor(Math.random() * operators.length)];
 	let targetNumber: number;
 	const range = maxAnswer - minAnswer;
 
 	switch (operator) {
 		case "greater":
-			// Target in lower-mid range so some answers can be bigger
 			targetNumber = minAnswer + Math.floor(Math.random() * Math.max(1, range * 0.6));
 			break;
 		case "less":
-			// Target in upper-mid range so some answers can be smaller
 			targetNumber = minAnswer + Math.ceil(range * 0.4 + Math.random() * (range * 0.6));
 			break;
 		case "equal":
-			// Pick a specific achievable answer
 			targetNumber = minAnswer + Math.floor(Math.random() * (range + 1));
 			break;
 	}
 
-	const displayText = formatComparison(operator, targetNumber);
-
-	return { targetNumber, operator, displayText };
+	return { targetNumber, operator, displayText: formatComparison(operator, targetNumber) };
 }
 
 /** Format comparison as kid-friendly text. */

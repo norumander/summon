@@ -84,9 +84,10 @@ export function BattleOverlay() {
 	const newComparison = useCallback(() => {
 		const state = store.getState();
 		const tierConfig = TIER_CONFIGS[state.currentTier as Tier];
-		// Answer range based on tier
 		const maxAnswer = tierConfig.maxOperandA + tierConfig.maxOperandB;
-		const challenge = generateComparison(0, maxAnswer);
+		// Pass hand answers so the comparison is guaranteed satisfiable
+		const handAnswers = state.hand.map((c) => c.problem.correctAnswer);
+		const challenge = generateComparison(0, maxAnswer, handAnswers);
 		store.getState().setComparisonChallenge(challenge);
 
 		// Schedule hints based on adaptive difficulty
@@ -202,7 +203,6 @@ export function BattleOverlay() {
 	const handLength = useGameStore((s) => s.hand.length);
 	const hasProgress = useGameStore((s) => s.progress !== null);
 	const runPhase = useGameStore((s) => s.runPhase);
-	const comparisonChallenge = useGameStore((s) => s.comparisonChallenge);
 	const hintedCardIndices = useGameStore((s) => s.hintedCardIndices);
 
 	useEffect(() => {
@@ -226,29 +226,6 @@ export function BattleOverlay() {
 	return (
 		<>
 			<StarCounter />
-
-			{/* Comparison Challenge Display */}
-			{comparisonChallenge && (
-				<div
-					style={{
-						position: "absolute",
-						top: "var(--space-md)",
-						left: "50%",
-						transform: "translateX(-50%)",
-						padding: "var(--space-sm) var(--space-lg)",
-						background: "rgba(0, 0, 0, 0.7)",
-						borderRadius: "var(--radius-md)",
-						fontSize: "1.25rem",
-						fontWeight: 700,
-						color: "var(--color-accent)",
-						zIndex: 10,
-						textAlign: "center",
-					}}
-				>
-					{comparisonChallenge.displayText}
-				</div>
-			)}
-
 			<CardHand hintedIndices={hintedCardIndices} />
 			<AnswerOverlay onSubmit={handleAnswerSubmit} />
 

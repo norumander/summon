@@ -44,6 +44,7 @@ export function triggerBattleAnim(anim: BattleAnimState): Promise<void> {
 export function BattleScene() {
 	const enemyHp = useGameStore((s) => s.enemyHp);
 	const enemyMaxHp = useGameStore((s) => s.enemyMaxHp);
+	const comparisonChallenge = useGameStore((s) => s.comparisonChallenge);
 	const [animState, setAnimState] = useState<BattleAnimState>("idle");
 
 	// Poll for pending animations
@@ -149,6 +150,28 @@ export function BattleScene() {
 					background: "rgba(255, 255, 255, 0.05)",
 				}}
 			/>
+
+			{/* Comparison intent — above enemy head */}
+			{comparisonChallenge && (
+				<div
+					style={{
+						position: "absolute",
+						top: "calc(20% - 3.5rem)",
+						right: "12%",
+						width: 160,
+						textAlign: "center",
+						zIndex: 5,
+						padding: "4px 12px",
+						background: "rgba(0, 0, 0, 0.7)",
+						borderRadius: "8px",
+						fontSize: "1rem",
+						fontWeight: 700,
+						color: "var(--color-accent)",
+					}}
+				>
+					{comparisonChallenge.displayText}
+				</div>
+			)}
 
 			{/* Enemy */}
 			<div style={enemyStyle()}>{enemyEmoji}</div>

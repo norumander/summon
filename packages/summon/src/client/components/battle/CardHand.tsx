@@ -4,15 +4,7 @@
  * Hinted cards glow green when adaptive hints activate (ADR-008).
  */
 
-import { SHAPE_OPERATION_MAP, type ShapeType } from "../../../shared/index.js";
 import { useGameStore } from "../../state/game-store.js";
-
-const SHAPE_LABELS: Record<ShapeType, string> = {
-	TRIANGLE_RIGHT: "▶",
-	SPLIT_CIRCLE: "◐",
-	TRIANGLE_LEFT: "◀",
-	DOUBLE_TRIANGLE: "⏩",
-};
 
 interface CardHandProps {
 	hintedIndices?: number[];
@@ -43,7 +35,6 @@ export function CardHand({ hintedIndices = [] }: CardHandProps) {
 				const isSelected = selectedIndex === i;
 				const isEC = card.isErrorCorrection;
 				const isHinted = hintedIndices.includes(i);
-				const shape = SHAPE_OPERATION_MAP[card.problem.operationType];
 
 				return (
 					<div
@@ -94,18 +85,6 @@ export function CardHand({ hintedIndices = [] }: CardHandProps) {
 							zIndex: isEC ? 5 : isSelected ? 4 : 1,
 						}}
 					>
-						{/* Shape icon (top-left) */}
-						<span
-							style={{
-								position: "absolute",
-								top: "var(--space-xs)",
-								left: "var(--space-xs)",
-								fontSize: "0.875rem",
-							}}
-						>
-							{SHAPE_LABELS[shape]}
-						</span>
-
 						{/* Operands */}
 						<span style={{ fontSize: "var(--font-size-card)", fontWeight: 700 }}>
 							{card.problem.operandA}
