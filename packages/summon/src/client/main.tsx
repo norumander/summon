@@ -1,9 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-
-function App() {
-	return <div>Summon — scaffold complete</div>;
-}
+import { App } from "./App.js";
+import "./styles/global.css";
 
 const root = document.getElementById("root");
 if (root) {

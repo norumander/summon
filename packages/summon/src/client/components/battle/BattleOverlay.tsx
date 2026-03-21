@@ -1,0 +1,162 @@
+/**
+ * Battle Overlay — React DOM layer on top of Pixi canvas.
+ * Composes all battle UI: cards, energy, stars, answer input, end turn.
+ * Wires game engine to UI actions.
+ */
+
+import { useCallback } from "react";
+import { useNavigate } from "react-router-dom";
+import { calculateDamage, calculateStarAward } from "../../../engine/combat.js";
+import { generateProblem } from "../../../engine/problem-generator.js";
+import {
+	CARD_COST,
+	type Card,
+	ECStep,
+	HAND_SIZE,
+	TIER_CONFIGS,
+	type Tier,
+} from "../../../shared/index.js";
+import { type AnswerResult, useGameStore } from "../../state/game-store.js";
+import { AnswerOverlay } from "./AnswerOverlay.js";
+import { CardHand } from "./CardHand.js";
+import { EndTurnButton } from "./EndTurnButton.js";
+import { EnemyDisplay } from "./EnemyDisplay.js";
+import { EnergyPips } from "./EnergyPips.js";
+import { StarCounter } from "./StarCounter.js";
+
+export function BattleOverlay() {
+	const navigate = useNavigate();
+	const store = useGameStore;
+
+	const fillHand = useCallback(() => {
+		const state = store.getState();
+		const hand = [...state.hand];
+		const progress = state.progress;
+		if (!progress) return;
+
+		while (hand.length < HAND_SIZE) {
+			const snapshot = {
+				progress,
+				errorCorrectionQueue: state.errorCorrectionQueue.map((ec) => ({
+					...ec,
+					drawEventsSinceModel: 0,
+					drawEventsSinceTest: 0,
+				})),
+				srsDueItems: state.srsQueue,
+				sessionProblemCounts: new Map<string, number>(),
+				currentHand: hand.map((c) => c.problem),
+				massedPracticeActive: state.massedPracticeActive,
+				massedPracticeRemaining: state.massedPracticeRemaining,
+				massedPracticeDrawCount: 0,
+				recentDrawCount: 0,
+				recentAnswers: [],
+				enemyShapePattern: state.shapePattern,
+				matchedShapes: state.matchedShapes,
+			};
+
+			const problem = generateProblem(snapshot);
+			const tierConfig = TIER_CONFIGS[problem.tier as Tier];
+
+			const card: Card = {
+				problem,
+				shape: tierConfig.shape,
+				cost: CARD_COST,
+				ecStep: ECStep.NONE,
+				isErrorCorrection: false,
+				isMassedPractice: false,
+			};
+
+			hand.push(card);
+		}
+
+		store.getState().setHand(hand);
+	}, [store]);
+
+	const handleAnswerSubmit = useCallback(
+		(
+			answer: number | null,
+			_responseTimeMs: number,
+			_hadInputActivity: boolean,
+			_wasTimeout: boolean,
+		) => {
+			const state = store.getState();
+			const problem = state.currentProblem;
+			if (!problem) return;
+
+			const isCorrect = answer === problem.correctAnswer;
+			const tierConfig = TIER_CONFIGS[state.currentTier as Tier];
+			const shapeMatchingActive = tierConfig.shapeMatchingActive;
+
+			const damage = calculateDamage({
+				isCorrect,
+				isFirstAttempt: true, // Simplified — full EC tracking in integration
+				isErrorCorrection: false,
+				isShapeMatched: !shapeMatchingActive, // Dormant = always matched
+				shapeMatchingActive,
+				damageOnCorrect: tierConfig.damageOnCorrect,
+			});
+
+			const starsAwarded = calculateStarAward({
+				roomType: state.roomType,
+				isCorrect,
+				isFirstAttempt: true,
+			});
+
+			const result: AnswerResult = {
+				isCorrect,
+				wasFirstAttempt: true,
+				damage,
+				starsAwarded,
+				enemyDefeated: state.enemyHp - damage <= 0,
+			};
+
+			// Apply result
+			state.applyAnswerResult(result);
+
+			// Remove played card from hand
+			const cardIndex = state.hand.findIndex((c) => c.problem.problemId === problem.problemId);
+			if (cardIndex >= 0) {
+				store.getState().removeCardFromHand(cardIndex);
+			}
+
+			// Check enemy defeat
+			if (result.enemyDefeated) {
+				// Move to next node or end run
+				const runMap = store.getState().runMap;
+				if (runMap) {
+					const currentNode = runMap.nodes.find((n) => n.id === runMap.currentNodeId);
+					if (currentNode?.type === "boss") {
+						// Run complete — go to summary
+						setTimeout(() => navigate("/summary"), 800);
+					}
+				}
+			}
+		},
+		[store, navigate],
+	);
+
+	const handleEndTurn = useCallback(() => {
+		store.getState().endTurn();
+		// Fill hand at start of new turn
+		setTimeout(fillHand, 100);
+	}, [store, fillHand]);
+
+	// Fill initial hand on mount
+	useCallback(() => {
+		const state = store.getState();
+		if (state.hand.length === 0 && state.enemyHp > 0) {
+			fillHand();
+		}
+	}, [store, fillHand])();
+
+	return (
+		<>
+			<StarCounter />
+			<EnemyDisplay />
+			<EnergyPips />
+			<CardHand />
+			<EndTurnButton onEndTurn={handleEndTurn} />
+			<AnswerOverlay onSubmit={handleAnswerSubmit} />
+		</>
+	);
+}

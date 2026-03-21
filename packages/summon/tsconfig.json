@@ -21,6 +21,6 @@
 		}
 	},
 	"include": ["src"],
-	"exclude": ["src/server"],
+	"exclude": ["src/server", "src/**/*.test.ts", "src/**/*.test.tsx"],
 	"references": [{ "path": "../pixi-engine" }]
 }
