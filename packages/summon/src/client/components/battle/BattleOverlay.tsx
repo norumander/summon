@@ -5,7 +5,6 @@
  */
 
 import { useCallback, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
 import { calculateDamage, calculateStarAward } from "../../../engine/combat.js";
 import { generateProblem } from "../../../engine/problem-generator.js";
 import {
@@ -25,7 +24,6 @@ import { EnergyPips } from "./EnergyPips.js";
 import { StarCounter } from "./StarCounter.js";
 
 export function BattleOverlay() {
-	const navigate = useNavigate();
 	const store = useGameStore;
 
 	const fillHand = useCallback(() => {
@@ -139,122 +137,13 @@ export function BattleOverlay() {
 	const enemyHp = useGameStore((s) => s.enemyHp);
 	const handLength = useGameStore((s) => s.hand.length);
 	const hasProgress = useGameStore((s) => s.progress !== null);
-	const encounterComplete = useGameStore((s) => s.encounterComplete);
-	const runMap = useGameStore((s) => s.runMap);
-	const currentTier = useGameStore((s) => s.currentTier);
+	const runPhase = useGameStore((s) => s.runPhase);
 
 	useEffect(() => {
-		if (hasProgress && enemyHp > 0 && handLength === 0 && !encounterComplete) {
+		if (hasProgress && enemyHp > 0 && handLength === 0 && runPhase === "fight") {
 			fillHand();
 		}
-	}, [hasProgress, enemyHp, handLength, encounterComplete, fillHand]);
-
-	const handleSelectNode = useCallback(
-		(nodeId: number) => {
-			if (!runMap) return;
-			const node = runMap.nodes.find((n) => n.id === nodeId);
-			if (!node) return;
-
-			// Boss defeated → summary
-			if (node.type === "boss" && node.completed) {
-				navigate("/summary");
-				return;
-			}
-
-			store.getState().advanceToNode(nodeId);
-			store.getState().startEncounter(node, currentTier);
-		},
-		[runMap, currentTier, store, navigate],
-	);
-
-	// Show node selection when encounter is complete
-	if (encounterComplete && runMap) {
-		const currentNode = runMap.nodes.find((n) => n.id === runMap.currentNodeId);
-		const nextNodeIds = currentNode?.nextNodes ?? [];
-		const nextNodes = nextNodeIds
-			.map((id) => runMap.nodes.find((n) => n.id === id))
-			.filter(Boolean);
-		const isBossDefeated = currentNode?.type === "boss";
-
-		if (isBossDefeated) {
-			// Auto-navigate to summary after boss
-			setTimeout(() => navigate("/summary"), 800);
-			return (
-				<div
-					style={{
-						position: "absolute",
-						inset: 0,
-						display: "flex",
-						alignItems: "center",
-						justifyContent: "center",
-						zIndex: 100,
-						fontSize: "2rem",
-						fontWeight: 700,
-						color: "var(--color-accent)",
-					}}
-				>
-					Victory!
-				</div>
-			);
-		}
-
-		return (
-			<>
-				<StarCounter />
-				<div
-					style={{
-						position: "absolute",
-						inset: 0,
-						display: "flex",
-						flexDirection: "column",
-						alignItems: "center",
-						justifyContent: "center",
-						gap: "var(--space-xl)",
-						zIndex: 100,
-						background: "rgba(0, 0, 0, 0.5)",
-					}}
-				>
-					<h2 style={{ fontSize: "1.75rem", color: "var(--color-correct)" }}>Enemy Defeated!</h2>
-					<p style={{ color: "var(--color-text-muted)" }}>Choose your next path:</p>
-					<div style={{ display: "flex", gap: "var(--space-xl)" }}>
-						{nextNodes.map((node) => {
-							if (!node) return null;
-							const icon = node.type === "mystery" ? "❓" : node.type === "boss" ? "👑" : "⚔️";
-							const label =
-								node.type === "mystery" ? "Mystery Room" : node.type === "boss" ? "Boss" : "Fight";
-							return (
-								<button
-									key={node.id}
-									type="button"
-									onClick={() => handleSelectNode(node.id)}
-									style={{
-										display: "flex",
-										flexDirection: "column",
-										alignItems: "center",
-										gap: "var(--space-sm)",
-										padding: "var(--space-lg)",
-										borderRadius: "var(--radius-lg)",
-										background: "var(--color-bg-surface)",
-										border: "2px solid var(--color-accent)",
-										minWidth: 120,
-										cursor: "pointer",
-									}}
-								>
-									<span style={{ fontSize: "2rem" }}>{icon}</span>
-									<span style={{ fontWeight: 600 }}>{label}</span>
-									<span
-										style={{ fontSize: "var(--font-size-small)", color: "var(--color-text-muted)" }}
-									>
-										HP: {node.enemyHp}
-									</span>
-								</button>
-							);
-						})}
-					</div>
-				</div>
-			</>
-		);
-	}
+	}, [hasProgress, enemyHp, handLength, runPhase, fillHand]);
 
 	return (
 		<>

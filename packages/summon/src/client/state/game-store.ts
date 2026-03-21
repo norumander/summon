@@ -76,8 +76,14 @@ export interface GameStoreState {
 	massedPracticeActive: boolean;
 	massedPracticeRemaining: number;
 
-	// Encounter state
-	encounterComplete: boolean;
+	// Run phase
+	runPhase: "map" | "fight" | "victory";
+	/** Stats from the just-completed encounter (shown in victory popup) */
+	lastEncounterStats: {
+		starsEarned: number;
+		problemsAnswered: number;
+		correctFirstAttempt: number;
+	} | null;
 
 	// Sync
 	syncStatus: SyncStatus;
@@ -123,6 +129,7 @@ export interface GameStoreActions {
 	// Map navigation
 	completeCurrentNode: () => void;
 	advanceToNode: (nodeId: number) => void;
+	goToMap: () => void;
 
 	// Sync
 	setSyncStatus: (status: SyncStatus) => void;
@@ -164,7 +171,8 @@ const initialState: GameStoreState = {
 	massedPracticeActive: false,
 	massedPracticeRemaining: 0,
 
-	encounterComplete: false,
+	runPhase: "map" as const,
+	lastEncounterStats: null,
 
 	syncStatus: SyncStatus.ONLINE_SYNCED,
 	pendingEventCount: 0,
@@ -247,7 +255,8 @@ export const useGameStore = create<GameStoreState & GameStoreActions>((set) => (
 			selectedCardIndex: null,
 			answerOverlayOpen: false,
 			currentProblem: null,
-			encounterComplete: false,
+			runPhase: "fight" as const,
+			lastEncounterStats: null,
 		}),
 
 	setHand: (cards) => set({ hand: cards }),
@@ -299,7 +308,12 @@ export const useGameStore = create<GameStoreState & GameStoreActions>((set) => (
 			);
 			return {
 				runMap: { ...state.runMap, nodes: updatedNodes },
-				encounterComplete: true,
+				runPhase: "victory" as const,
+				lastEncounterStats: {
+					starsEarned: state.starsEarned,
+					problemsAnswered: state.starsPossible,
+					correctFirstAttempt: state.starsEarned, // simplified
+				},
 			};
 		}),
 
@@ -308,9 +322,12 @@ export const useGameStore = create<GameStoreState & GameStoreActions>((set) => (
 			if (!state.runMap) return {};
 			return {
 				runMap: { ...state.runMap, currentNodeId: nodeId },
-				encounterComplete: false,
+				runPhase: "fight" as const,
+				lastEncounterStats: null,
 			};
 		}),
+
+	goToMap: () => set({ runPhase: "map" as const, lastEncounterStats: null }),
 
 	setSyncStatus: (status) => set({ syncStatus: status }),
 	setPendingEventCount: (count) => set({ pendingEventCount: count }),
