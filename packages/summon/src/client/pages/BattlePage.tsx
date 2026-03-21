@@ -7,9 +7,28 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { generateRunMap } from "../../engine/run-map.js";
-import { TIER_CONFIGS, type Tier } from "../../shared/index.js";
+import { type StudentProgressState, TIER_CONFIGS, Tier } from "../../shared/index.js";
 import { BattleOverlay } from "../components/battle/BattleOverlay.js";
 import { useGameStore } from "../state/game-store.js";
+
+/** Create default progress for a new student. */
+function createDefaultProgress(studentId: string): StudentProgressState {
+	return {
+		studentId,
+		tierMastery: {
+			[Tier.ADDITION_BASIC]: {
+				accuracyWindow: [],
+				isMastered: false,
+				masteredAt: null,
+				regressionFlag: false,
+			},
+		},
+		currentActiveTier: Tier.ADDITION_BASIC,
+		totalProblemsAttempted: 0,
+		totalSessions: 0,
+		updatedAt: new Date().toISOString(),
+	};
+}
 
 export function BattlePage() {
 	const _navigate = useNavigate();
@@ -17,12 +36,20 @@ export function BattlePage() {
 	const session = useGameStore((s) => s.session);
 	const runMap = useGameStore((s) => s.runMap);
 	const enemyHp = useGameStore((s) => s.enemyHp);
+	const userId = useGameStore((s) => s.userId);
+
+	// Ensure progress exists
+	useEffect(() => {
+		if (!progress && userId) {
+			useGameStore.getState().setProgress(createDefaultProgress(userId));
+		}
+	}, [progress, userId]);
 
 	const currentTier = (progress?.currentActiveTier ?? 1) as Tier;
 
 	// Initialize session and run map if not started
 	useEffect(() => {
-		if (!session) {
+		if (!session && progress) {
 			const seed = crypto.randomUUID();
 			const map = generateRunMap(seed, currentTier);
 			const tierConfig = TIER_CONFIGS[currentTier];
@@ -52,7 +79,7 @@ export function BattlePage() {
 			// Start first encounter
 			useGameStore.getState().startEncounter(map.nodes[0], currentTier);
 		}
-	}, [session, currentTier, progress?.studentId]);
+	}, [session, currentTier, progress]);
 
 	if (!runMap) {
 		return (

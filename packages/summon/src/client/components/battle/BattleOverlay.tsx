@@ -4,7 +4,7 @@
  * Wires game engine to UI actions.
  */
 
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { calculateDamage, calculateStarAward } from "../../../engine/combat.js";
 import { generateProblem } from "../../../engine/problem-generator.js";
@@ -141,13 +141,16 @@ export function BattleOverlay() {
 		setTimeout(fillHand, 100);
 	}, [store, fillHand]);
 
-	// Fill initial hand on mount
-	useCallback(() => {
-		const state = store.getState();
-		if (state.hand.length === 0 && state.enemyHp > 0) {
+	// Fill initial hand when encounter starts
+	const enemyHp = useGameStore((s) => s.enemyHp);
+	const handLength = useGameStore((s) => s.hand.length);
+	const hasProgress = useGameStore((s) => s.progress !== null);
+
+	useEffect(() => {
+		if (hasProgress && enemyHp > 0 && handLength === 0) {
 			fillHand();
 		}
-	}, [store, fillHand])();
+	}, [hasProgress, enemyHp, handLength, fillHand]);
 
 	return (
 		<>
