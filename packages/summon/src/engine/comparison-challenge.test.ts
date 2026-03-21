@@ -38,6 +38,39 @@ describe("generateComparison", () => {
 			expect(checkComparison(5, challenge)).toBe(true);
 		}
 	});
+
+	it("bounds target number within the hand's answer range", () => {
+		const handAnswers = [6, 7, 8, 9, 10];
+		for (let i = 0; i < 100; i++) {
+			const challenge = generateComparison(0, 18, handAnswers);
+			if (challenge.operator === "greater") {
+				// Target should be >= handMin (6) and < some pivot
+				expect(challenge.targetNumber).toBeGreaterThanOrEqual(6);
+				expect(challenge.targetNumber).toBeLessThanOrEqual(10);
+			} else if (challenge.operator === "less") {
+				// Target should be > some pivot and <= handMax (10)
+				expect(challenge.targetNumber).toBeGreaterThanOrEqual(7);
+				expect(challenge.targetNumber).toBeLessThanOrEqual(10);
+			} else {
+				// Equal: target is one of the hand answers
+				expect(handAnswers).toContain(challenge.targetNumber);
+			}
+		}
+	});
+
+	it("does not generate trivially-satisfiable comparisons", () => {
+		const handAnswers = [3, 5, 7, 9, 10];
+		let allMatchCount = 0;
+		const trials = 200;
+		for (let i = 0; i < trials; i++) {
+			const challenge = generateComparison(0, 18, handAnswers);
+			const matching = handAnswers.filter((a) => checkComparison(a, challenge));
+			if (matching.length === handAnswers.length) allMatchCount++;
+		}
+		// With bounded targets, "all cards match" should be rare
+		// (only "equal" with a hand of identical values would do it)
+		expect(allMatchCount / trials).toBeLessThan(0.5);
+	});
 });
 
 describe("checkComparison", () => {

@@ -36,10 +36,14 @@ export function generateComparison(
 	const operators: ComparisonOp[] = ["greater", "less", "equal"];
 
 	if (handAnswers.length > 0) {
-		// Pick a random answer from the hand, then build a comparison it satisfies
+		const handMin = Math.min(...handAnswers);
+		const handMax = Math.max(...handAnswers);
+
+		// Pick a pivot answer that at least one card satisfies
 		const pivotAnswer = handAnswers[Math.floor(Math.random() * handAnswers.length)];
 
-		// Build candidate comparisons that this answer satisfies
+		// Build candidate comparisons bounded by the hand's actual range
+		// so the target feels relevant and doesn't trivially match everything
 		const candidates: ComparisonChallenge[] = [];
 
 		// "Equal to X" — always works with the pivot
@@ -49,9 +53,11 @@ export function generateComparison(
 			displayText: formatComparison("equal", pivotAnswer),
 		});
 
-		// "Bigger than X" where X < pivotAnswer
-		if (pivotAnswer > minAnswer) {
-			const target = minAnswer + Math.floor(Math.random() * pivotAnswer);
+		// "Bigger than X" where X is between handMin and pivotAnswer-1
+		// This creates a real split: some cards match, some don't
+		if (pivotAnswer > handMin) {
+			// Target between handMin and pivotAnswer-1 (inclusive)
+			const target = handMin + Math.floor(Math.random() * (pivotAnswer - handMin));
 			candidates.push({
 				targetNumber: target,
 				operator: "greater",
@@ -59,9 +65,9 @@ export function generateComparison(
 			});
 		}
 
-		// "Smaller than X" where X > pivotAnswer
-		if (pivotAnswer < maxAnswer) {
-			const target = pivotAnswer + 1 + Math.floor(Math.random() * (maxAnswer - pivotAnswer));
+		// "Smaller than X" where X is between pivotAnswer+1 and handMax
+		if (pivotAnswer < handMax) {
+			const target = pivotAnswer + 1 + Math.floor(Math.random() * (handMax - pivotAnswer));
 			candidates.push({
 				targetNumber: target,
 				operator: "less",
