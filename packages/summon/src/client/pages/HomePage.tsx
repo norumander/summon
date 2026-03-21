@@ -6,7 +6,7 @@
 import { useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { ASCENSION_LEVELS, getUnlockedAscensions } from "../../engine/ascension.js";
-import { DEMO_SKIP_FIGHT } from "../../shared/feature-flags.js";
+import { DEMO_UNLOCK_ALL } from "../../shared/feature-flags.js";
 import { useAuth } from "../hooks/use-auth.js";
 import { useGameStore } from "../state/game-store.js";
 
@@ -17,8 +17,7 @@ export function HomePage() {
 	const selectedAscensionId = useGameStore((s) => s.selectedAscensionId);
 	const clearedAscensionIds = useGameStore((s) => s.clearedAscensionIds);
 
-	// In demo mode, all ascensions are unlocked
-	const unlocked = DEMO_SKIP_FIGHT ? ASCENSION_LEVELS : getUnlockedAscensions(clearedAscensionIds);
+	const unlocked = DEMO_UNLOCK_ALL ? ASCENSION_LEVELS : getUnlockedAscensions(clearedAscensionIds);
 	const selectedAscension = ASCENSION_LEVELS.find((a) => a.id === selectedAscensionId);
 
 	const handlePlay = useCallback(() => {

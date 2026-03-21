@@ -7,3 +7,6 @@
 
 /** Show a "Skip Fight" button during encounters (demo only). */
 export const DEMO_SKIP_FIGHT = true;
+
+/** Unlock all ascensions regardless of progress (demo only). */
+export const DEMO_UNLOCK_ALL = false;
