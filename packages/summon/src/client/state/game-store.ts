@@ -76,6 +76,9 @@ export interface GameStoreState {
 	massedPracticeActive: boolean;
 	massedPracticeRemaining: number;
 
+	// Encounter state
+	encounterComplete: boolean;
+
 	// Sync
 	syncStatus: SyncStatus;
 	pendingEventCount: number;
@@ -117,6 +120,10 @@ export interface GameStoreActions {
 	endTurn: () => void;
 	removeCardFromHand: (index: number) => void;
 
+	// Map navigation
+	completeCurrentNode: () => void;
+	advanceToNode: (nodeId: number) => void;
+
 	// Sync
 	setSyncStatus: (status: SyncStatus) => void;
 	setPendingEventCount: (count: number) => void;
@@ -156,6 +163,8 @@ const initialState: GameStoreState = {
 
 	massedPracticeActive: false,
 	massedPracticeRemaining: 0,
+
+	encounterComplete: false,
 
 	syncStatus: SyncStatus.ONLINE_SYNCED,
 	pendingEventCount: 0,
@@ -238,6 +247,7 @@ export const useGameStore = create<GameStoreState & GameStoreActions>((set) => (
 			selectedCardIndex: null,
 			answerOverlayOpen: false,
 			currentProblem: null,
+			encounterComplete: false,
 		}),
 
 	setHand: (cards) => set({ hand: cards }),
@@ -279,6 +289,28 @@ export const useGameStore = create<GameStoreState & GameStoreActions>((set) => (
 		set((state) => ({
 			hand: state.hand.filter((_, i) => i !== index),
 		})),
+
+	completeCurrentNode: () =>
+		set((state) => {
+			if (!state.runMap) return {};
+			const currentId = state.runMap.currentNodeId;
+			const updatedNodes = state.runMap.nodes.map((n) =>
+				n.id === currentId ? { ...n, completed: true } : n,
+			);
+			return {
+				runMap: { ...state.runMap, nodes: updatedNodes },
+				encounterComplete: true,
+			};
+		}),
+
+	advanceToNode: (nodeId) =>
+		set((state) => {
+			if (!state.runMap) return {};
+			return {
+				runMap: { ...state.runMap, currentNodeId: nodeId },
+				encounterComplete: false,
+			};
+		}),
 
 	setSyncStatus: (status) => set({ syncStatus: status }),
 	setPendingEventCount: (count) => set({ pendingEventCount: count }),
