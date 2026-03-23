@@ -24,9 +24,11 @@ interface AnswerOverlayProps {
 		hadInputActivity: boolean,
 		wasTimeout: boolean,
 	) => void;
+	/** Optional scaffold content rendered above the problem (tutorial Lead phase). */
+	scaffold?: React.ReactNode;
 }
 
-export function AnswerOverlay({ onSubmit }: AnswerOverlayProps) {
+export function AnswerOverlay({ onSubmit, scaffold }: AnswerOverlayProps) {
 	const currentProblem = useGameStore((s) => s.currentProblem);
 	const answerOverlayOpen = useGameStore((s) => s.answerOverlayOpen);
 	const currentTier = useGameStore((s) => s.currentTier);
@@ -115,6 +117,9 @@ export function AnswerOverlay({ onSubmit }: AnswerOverlayProps) {
 					minWidth: 300,
 				}}
 			>
+				{/* Tutorial scaffold (Lead phase counting animation) */}
+				{scaffold && <div style={{ marginBottom: "var(--space-md)" }}>{scaffold}</div>}
+
 				{/* Problem display — ≥48px per PRD */}
 				<div
 					style={{

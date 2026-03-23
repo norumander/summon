@@ -204,6 +204,9 @@ export function BattleOverlay() {
 	const hasProgress = useGameStore((s) => s.progress !== null);
 	const runPhase = useGameStore((s) => s.runPhase);
 	const hintedCardIndices = useGameStore((s) => s.hintedCardIndices);
+	const _inTutorialLead = useGameStore((s) => s.inTutorialLead);
+	// When _inTutorialLead is true, suppress EC protocol and accuracy window updates.
+	// Guard with: if (!_inTutorialLead) { ... } when EC/mastery are wired to UI.
 
 	useEffect(() => {
 		if (hasProgress && enemyHp > 0 && handLength === 0 && runPhase === "fight") {
