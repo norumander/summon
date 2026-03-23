@@ -15,6 +15,8 @@ import { TIER_BACKGROUNDS, TierBadge, getTierInfo } from "../components/TierBadg
 import { BattleOverlay } from "../components/battle/BattleOverlay.js";
 import { BattleScene } from "../components/battle/BattleScene.js";
 import { StarCounter } from "../components/battle/StarCounter.js";
+import { TutorialOverlay } from "../components/tutorial/TutorialOverlay.js";
+import { useTutorial } from "../components/tutorial/useTutorial.js";
 import { useGameStore } from "../state/game-store.js";
 
 function createDefaultProgress(studentId: string): StudentProgressState {
@@ -53,6 +55,9 @@ export function BattlePage() {
 	const hpScale = currentMap?.hpScale ?? 1;
 	const tierBg = TIER_BACKGROUNDS[currentTier] ?? TIER_BACKGROUNDS[1];
 	const mapName = currentMap?.name ?? "Unknown";
+
+	// Tutorial
+	const { tutorialActive, currentStep, handleStepSeen, skipTutorial } = useTutorial();
 
 	// Ensure progress exists
 	useEffect(() => {
@@ -414,6 +419,30 @@ export function BattlePage() {
 			<BattleScene />
 			<TierBadge tier={currentTier} />
 			<BattleOverlay />
+			{tutorialActive && (
+				<>
+					<TutorialOverlay step={currentStep} onStepSeen={handleStepSeen} />
+					<button
+						type="button"
+						onClick={skipTutorial}
+						style={{
+							position: "absolute",
+							bottom: "var(--space-sm)",
+							left: "var(--space-sm)",
+							padding: "var(--space-xs) var(--space-sm)",
+							fontSize: "var(--font-size-small)",
+							background: "rgba(0, 0, 0, 0.5)",
+							color: "var(--color-text-muted)",
+							borderRadius: "var(--radius-sm)",
+							border: "1px solid var(--color-text-muted)",
+							zIndex: 95,
+							opacity: 0.6,
+						}}
+					>
+						Skip tutorial
+					</button>
+				</>
+			)}
 		</div>
 	);
 }
