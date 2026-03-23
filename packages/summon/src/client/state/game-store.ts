@@ -83,7 +83,16 @@ export interface GameStoreState {
 	massedPracticeRemaining: number;
 
 	// Run phase
-	runPhase: "map" | "fight" | "victory";
+	runPhase: "map" | "fight" | "victory" | "tutorial";
+
+	// Tutorial state
+	tutorialPhase: "model" | "lead" | "test" | "complete";
+	tutorialDepth: "confident" | "learning" | "struggling" | "first";
+	tutorialProblemIndex: number;
+	tutorialProblemsInPhase: number;
+	tutorialEnemyHp: number;
+	tutorialEnemyMaxHp: number;
+	inTutorialLead: boolean;
 	/** Stats from the just-completed encounter (shown in victory popup) */
 	lastEncounterStats: {
 		starsEarned: number;
@@ -141,6 +150,19 @@ export interface GameStoreActions {
 	advanceToNode: (nodeId: number) => void;
 	goToMap: () => void;
 
+	// Tutorial
+	startTutorial: (config: {
+		depth: string;
+		modelCount: number;
+		leadCount: number;
+		testCount: number;
+		enemyHp: number;
+	}) => void;
+	advanceTutorialProblem: () => void;
+	advanceTutorialPhase: () => void;
+	completeTutorial: () => void;
+	applyTutorialDamage: (damage: number) => void;
+
 	// Ascension
 	selectAscension: (id: number) => void;
 	advanceMap: () => void;
@@ -193,6 +215,14 @@ const initialState: GameStoreState = {
 
 	runPhase: "map" as const,
 	lastEncounterStats: null,
+
+	tutorialPhase: "complete" as const,
+	tutorialDepth: "first" as const,
+	tutorialProblemIndex: 0,
+	tutorialProblemsInPhase: 0,
+	tutorialEnemyHp: 0,
+	tutorialEnemyMaxHp: 0,
+	inTutorialLead: false,
 
 	syncStatus: SyncStatus.ONLINE_SYNCED,
 	pendingEventCount: 0,
@@ -348,6 +378,89 @@ export const useGameStore = create<GameStoreState & GameStoreActions>((set) => (
 		})),
 
 	setHintedCards: (indices) => set({ hintedCardIndices: indices }),
+
+	startTutorial: (config) =>
+		set({
+			runPhase: "tutorial" as const,
+			tutorialPhase: "model" as const,
+			tutorialDepth: config.depth as "confident" | "learning" | "struggling" | "first",
+			tutorialProblemIndex: 0,
+			tutorialProblemsInPhase: config.modelCount,
+			tutorialEnemyHp: config.enemyHp,
+			tutorialEnemyMaxHp: config.enemyHp,
+			inTutorialLead: false,
+		}),
+
+	advanceTutorialProblem: () =>
+		set((state) => {
+			const next = state.tutorialProblemIndex + 1;
+			if (next >= state.tutorialProblemsInPhase) {
+				// Phase complete — will be handled by advanceTutorialPhase
+				return { tutorialProblemIndex: next };
+			}
+			return { tutorialProblemIndex: next };
+		}),
+
+	advanceTutorialPhase: () =>
+		set((state) => {
+			switch (state.tutorialPhase) {
+				case "model": {
+					// Skip lead if leadCount is 0 (confident depth)
+					const leadCount =
+						state.tutorialDepth === "confident"
+							? 0
+							: state.tutorialDepth === "learning"
+								? 2
+								: state.tutorialDepth === "struggling"
+									? 3
+									: 2;
+					if (leadCount === 0) {
+						const testCount = state.tutorialDepth === "confident" ? 1 : 2;
+						return {
+							tutorialPhase: "test" as const,
+							tutorialProblemIndex: 0,
+							tutorialProblemsInPhase: testCount,
+							inTutorialLead: false,
+						};
+					}
+					return {
+						tutorialPhase: "lead" as const,
+						tutorialProblemIndex: 0,
+						tutorialProblemsInPhase: leadCount,
+						inTutorialLead: true,
+					};
+				}
+				case "lead": {
+					const testCount = state.tutorialDepth === "confident" ? 1 : 2;
+					return {
+						tutorialPhase: "test" as const,
+						tutorialProblemIndex: 0,
+						tutorialProblemsInPhase: testCount,
+						inTutorialLead: false,
+					};
+				}
+				case "test":
+					return {
+						tutorialPhase: "complete" as const,
+						inTutorialLead: false,
+					};
+				default:
+					return {};
+			}
+		}),
+
+	completeTutorial: () =>
+		set({
+			tutorialPhase: "complete" as const,
+			runPhase: "map" as const,
+			inTutorialLead: false,
+			lastEncounterStats: null,
+		}),
+
+	applyTutorialDamage: (damage) =>
+		set((state) => ({
+			tutorialEnemyHp: Math.max(0, state.tutorialEnemyHp - damage),
+		})),
 
 	selectAscension: (id) => set({ selectedAscensionId: id, currentMapIndex: 0 }),
 	advanceMap: () => set((state) => ({ currentMapIndex: state.currentMapIndex + 1 })),

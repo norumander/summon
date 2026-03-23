@@ -198,6 +198,103 @@ describe("useGameStore", () => {
 		});
 	});
 
+	describe("tutorial actions", () => {
+		it("startTutorial sets runPhase to tutorial", () => {
+			useGameStore.getState().startTutorial({
+				depth: "first",
+				modelCount: 2,
+				leadCount: 2,
+				testCount: 2,
+				enemyHp: 18,
+			});
+			const state = useGameStore.getState();
+			expect(state.runPhase).toBe("tutorial");
+			expect(state.tutorialPhase).toBe("model");
+			expect(state.tutorialEnemyHp).toBe(18);
+			expect(state.tutorialEnemyMaxHp).toBe(18);
+			expect(state.inTutorialLead).toBe(false);
+		});
+
+		it("advanceTutorialPhase goes model→lead for non-confident", () => {
+			useGameStore.getState().startTutorial({
+				depth: "first",
+				modelCount: 2,
+				leadCount: 2,
+				testCount: 2,
+				enemyHp: 18,
+			});
+			useGameStore.getState().advanceTutorialPhase();
+			expect(useGameStore.getState().tutorialPhase).toBe("lead");
+			expect(useGameStore.getState().inTutorialLead).toBe(true);
+		});
+
+		it("advanceTutorialPhase skips lead for confident", () => {
+			useGameStore.getState().startTutorial({
+				depth: "confident",
+				modelCount: 1,
+				leadCount: 0,
+				testCount: 1,
+				enemyHp: 6,
+			});
+			useGameStore.getState().advanceTutorialPhase();
+			expect(useGameStore.getState().tutorialPhase).toBe("test");
+			expect(useGameStore.getState().inTutorialLead).toBe(false);
+		});
+
+		it("advanceTutorialPhase lead→test clears inTutorialLead", () => {
+			useGameStore.getState().startTutorial({
+				depth: "learning",
+				modelCount: 1,
+				leadCount: 2,
+				testCount: 2,
+				enemyHp: 15,
+			});
+			useGameStore.getState().advanceTutorialPhase(); // model→lead
+			expect(useGameStore.getState().inTutorialLead).toBe(true);
+			useGameStore.getState().advanceTutorialPhase(); // lead→test
+			expect(useGameStore.getState().inTutorialLead).toBe(false);
+			expect(useGameStore.getState().tutorialPhase).toBe("test");
+		});
+
+		it("completeTutorial transitions to map", () => {
+			useGameStore.getState().startTutorial({
+				depth: "first",
+				modelCount: 2,
+				leadCount: 2,
+				testCount: 2,
+				enemyHp: 18,
+			});
+			useGameStore.getState().completeTutorial();
+			expect(useGameStore.getState().runPhase).toBe("map");
+			expect(useGameStore.getState().tutorialPhase).toBe("complete");
+			expect(useGameStore.getState().inTutorialLead).toBe(false);
+		});
+
+		it("applyTutorialDamage decrements tutorial HP", () => {
+			useGameStore.getState().startTutorial({
+				depth: "first",
+				modelCount: 2,
+				leadCount: 2,
+				testCount: 2,
+				enemyHp: 18,
+			});
+			useGameStore.getState().applyTutorialDamage(3);
+			expect(useGameStore.getState().tutorialEnemyHp).toBe(15);
+		});
+
+		it("applyTutorialDamage does not go below 0", () => {
+			useGameStore.getState().startTutorial({
+				depth: "confident",
+				modelCount: 1,
+				leadCount: 0,
+				testCount: 1,
+				enemyHp: 6,
+			});
+			useGameStore.getState().applyTutorialDamage(10);
+			expect(useGameStore.getState().tutorialEnemyHp).toBe(0);
+		});
+	});
+
 	describe("reset", () => {
 		it("resets all state to initial values", () => {
 			useGameStore.getState().setAuth({
