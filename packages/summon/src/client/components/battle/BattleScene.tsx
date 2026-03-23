@@ -42,8 +42,16 @@ export function triggerBattleAnim(anim: BattleAnimState): Promise<void> {
 }
 
 export function BattleScene() {
-	const enemyHp = useGameStore((s) => s.enemyHp);
-	const enemyMaxHp = useGameStore((s) => s.enemyMaxHp);
+	const runPhase = useGameStore((s) => s.runPhase);
+	const isTutorial = runPhase === "tutorial";
+
+	const normalEnemyHp = useGameStore((s) => s.enemyHp);
+	const normalEnemyMaxHp = useGameStore((s) => s.enemyMaxHp);
+	const tutorialEnemyHp = useGameStore((s) => s.tutorialEnemyHp);
+	const tutorialEnemyMaxHp = useGameStore((s) => s.tutorialEnemyMaxHp);
+
+	const enemyHp = isTutorial ? tutorialEnemyHp : normalEnemyHp;
+	const enemyMaxHp = isTutorial ? tutorialEnemyMaxHp : normalEnemyMaxHp;
 	const comparisonChallenge = useGameStore((s) => s.comparisonChallenge);
 	const [animState, setAnimState] = useState<BattleAnimState>("idle");
 
@@ -121,13 +129,13 @@ export function BattleScene() {
 
 	// Expose showDamage globally for BattleOverlay
 	useEffect(() => {
-		(window as Record<string, unknown>).__showDamage = showDamage;
+		(window as unknown as Record<string, unknown>).__showDamage = showDamage;
 		return () => {
-			(window as Record<string, unknown>).__showDamage = undefined;
+			(window as unknown as Record<string, unknown>).__showDamage = undefined;
 		};
 	});
 
-	const enemyEmoji = enemyHp <= 0 ? "💥" : "👾";
+	const enemyEmoji = enemyHp <= 0 ? "💥" : isTutorial ? "🎯" : "👾";
 	const heroEmoji = animState === "hero-ouch" ? "😣" : "🧙";
 
 	return (

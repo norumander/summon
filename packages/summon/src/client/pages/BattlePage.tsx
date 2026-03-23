@@ -9,12 +9,14 @@ import { useCallback, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { getAscension } from "../../engine/ascension.js";
 import { generateRunMap } from "../../engine/run-map.js";
+import { computeTutorialDepth, getTutorialConfig } from "../../engine/tutorial-system.js";
 import { type StudentProgressState, TIER_CONFIGS, Tier } from "../../shared/index.js";
 import { RunMapView } from "../components/RunMapView.js";
 import { TIER_BACKGROUNDS, TierBadge, getTierInfo } from "../components/TierBadge.js";
 import { BattleOverlay } from "../components/battle/BattleOverlay.js";
 import { BattleScene } from "../components/battle/BattleScene.js";
 import { StarCounter } from "../components/battle/StarCounter.js";
+import { TutorialFight } from "../components/tutorial/TutorialFight.js";
 import { TutorialOverlay } from "../components/tutorial/TutorialOverlay.js";
 import { useTutorial } from "../components/tutorial/useTutorial.js";
 import { useGameStore } from "../state/game-store.js";
@@ -94,9 +96,11 @@ export function BattlePage() {
 				},
 				map,
 			);
-			// Auto-start first encounter
-			useGameStore.getState().advanceToNode(0);
-			useGameStore.getState().startEncounter(map.nodes[0], currentTier);
+			// Start with tutorial fight before the map
+			const mastery = progress.tierMastery[currentTier as Tier];
+			const depth = computeTutorialDepth(mastery?.accuracyWindow ?? []);
+			const tutConfig = getTutorialConfig(depth, currentTier);
+			useGameStore.getState().startTutorial(tutConfig);
 		}
 	}, [session, currentTier, hpScale, currentMapIndex, progress, ascension]);
 
@@ -409,6 +413,24 @@ export function BattlePage() {
 				>
 					Continue
 				</button>
+			</div>
+		);
+	}
+
+	// ─── TUTORIAL PHASE ────────────────────────────────────
+	if (runPhase === "tutorial") {
+		return (
+			<div
+				style={{
+					position: "relative",
+					width: "100%",
+					height: "100vh",
+					overflow: "hidden",
+					background: tierBg,
+				}}
+			>
+				<TierBadge tier={currentTier} />
+				<TutorialFight />
 			</div>
 		);
 	}

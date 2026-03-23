@@ -168,7 +168,7 @@ export function BattleOverlay() {
 
 			// Show floating damage
 			if (isCorrect && damage > 0) {
-				const showDamage = (window as Record<string, unknown>).__showDamage as
+				const showDamage = (window as unknown as Record<string, unknown>).__showDamage as
 					| ((v: number) => void)
 					| undefined;
 				showDamage?.(damage);
