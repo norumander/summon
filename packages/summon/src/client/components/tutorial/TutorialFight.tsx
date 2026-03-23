@@ -1,0 +1,383 @@
+/**
+ * TutorialFight — orchestrates Model → Lead → Test phases.
+ *
+ * DI-1 exception: Model phase auto-plays cards without student input.
+ * This implements DI's own "Model" instructional step.
+ *
+ * Renders BattleScene with tutorial enemy (🎯) and manages phase transitions.
+ */
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type VizType, generateTutorialProblems } from "../../../engine/tutorial-system.js";
+import { DEMO_SKIP_FIGHT } from "../../../shared/feature-flags.js";
+import type { Problem } from "../../../shared/index.js";
+import { TIER_CONFIGS, type Tier } from "../../../shared/index.js";
+import { CARD_COST, type Card, ECStep, HAND_SIZE } from "../../../shared/index.js";
+import { useGameStore } from "../../state/game-store.js";
+import { AnswerOverlay } from "../battle/AnswerOverlay.js";
+import { BattleScene, triggerBattleAnim } from "../battle/BattleScene.js";
+import { CardHand } from "../battle/CardHand.js";
+import { StarCounter } from "../battle/StarCounter.js";
+import { MathVisualization } from "./MathVisualization.js";
+
+/** Phase labels shown briefly at the start of each phase. */
+const PHASE_LABELS: Record<string, string> = {
+	model: "Watch This!",
+	lead: "Your Turn!",
+	test: "Now You!",
+};
+
+/** Get viz type for a specific problem (handles MIXED tier). */
+function getVizTypeForProblem(problem: Problem, defaultViz: VizType): VizType {
+	if (problem.operationType.includes("SUB")) return "hp-subtract";
+	if (problem.operationType === "MISSING_ADDEND") return "hp-gap";
+	return defaultViz;
+}
+
+export function TutorialFight() {
+	const store = useGameStore;
+	const tutorialPhase = useGameStore((s) => s.tutorialPhase);
+	const tutorialDepth = useGameStore((s) => s.tutorialDepth);
+	const tutorialProblemIndex = useGameStore((s) => s.tutorialProblemIndex);
+	const currentTier = useGameStore((s) => s.currentTier);
+
+	const tierConfig = TIER_CONFIGS[currentTier as Tier];
+	const vizType = useGameStore((s) => {
+		const cfg = TIER_CONFIGS[s.currentTier as Tier];
+		if (s.currentTier === 6) return "star-count"; // MIXED default
+		if (cfg.operationType.includes("SUB")) return "hp-subtract";
+		if (cfg.operationType === "MISSING_ADDEND") return "hp-gap";
+		return "star-count";
+	}) as VizType;
+
+	// Generate all tutorial problems upfront
+	const totalProblems = useMemo(() => {
+		const total = tutorialDepth === "confident" ? 2 : tutorialDepth === "struggling" ? 7 : 6;
+		return generateTutorialProblems(currentTier as Tier, Math.max(total, 8));
+	}, [currentTier, tutorialDepth]);
+
+	const [phaseLabel, setPhaseLabel] = useState<string | null>(null);
+	const [modelVizActive, setModelVizActive] = useState(false);
+	const [leadRetries, setLeadRetries] = useState(0);
+	const problemOffset = useRef(0);
+
+	// Track which problem we're on across all phases
+	const currentProblem =
+		totalProblems[problemOffset.current + tutorialProblemIndex] ?? totalProblems[0];
+
+	// ─── Phase label display ──────────────────────────────
+	useEffect(() => {
+		const label = PHASE_LABELS[tutorialPhase];
+		if (label) {
+			setPhaseLabel(label);
+			const timer = setTimeout(() => setPhaseLabel(null), 1500);
+			return () => clearTimeout(timer);
+		}
+		setPhaseLabel(null);
+	}, [tutorialPhase]);
+
+	// ─── MODEL PHASE: auto-play ───────────────────────────
+	useEffect(() => {
+		if (tutorialPhase !== "model" || !currentProblem) return;
+
+		// Show viz, then auto-advance
+		setModelVizActive(true);
+	}, [tutorialPhase, currentProblem]);
+
+	const handleModelVizComplete = useCallback(() => {
+		setModelVizActive(false);
+
+		// Auto-deal damage
+		store.getState().applyTutorialDamage(tierConfig.damageOnCorrect);
+
+		// Trigger attack animation
+		(async () => {
+			await triggerBattleAnim("hero-attack");
+			await triggerBattleAnim("enemy-hit");
+
+			// Advance to next model problem or next phase
+			const state = store.getState();
+			const nextIdx = state.tutorialProblemIndex + 1;
+			if (nextIdx >= state.tutorialProblemsInPhase) {
+				problemOffset.current += state.tutorialProblemsInPhase;
+				store.getState().advanceTutorialPhase();
+			} else {
+				store.getState().advanceTutorialProblem();
+			}
+		})();
+	}, [store, tierConfig.damageOnCorrect]);
+
+	// ─── LEAD PHASE: guided with scaffold ─────────────────
+	const handleLeadAnswer = useCallback(
+		(answer: number | null, _responseTimeMs: number, _hadInput: boolean, _wasTimeout: boolean) => {
+			if (!currentProblem) return;
+			const isCorrect = answer === currentProblem.correctAnswer;
+
+			if (isCorrect) {
+				store.getState().applyTutorialDamage(tierConfig.damageOnCorrect);
+				setLeadRetries(0);
+
+				(async () => {
+					await triggerBattleAnim("hero-attack");
+					await triggerBattleAnim("enemy-hit");
+
+					const state = store.getState();
+					const nextIdx = state.tutorialProblemIndex + 1;
+					if (nextIdx >= state.tutorialProblemsInPhase) {
+						problemOffset.current += state.tutorialProblemsInPhase;
+						store.getState().advanceTutorialPhase();
+					} else {
+						store.getState().advanceTutorialProblem();
+					}
+				})();
+			} else {
+				// Wrong — replay viz, max 3 retries
+				triggerBattleAnim("hero-ouch");
+				if (leadRetries >= 2) {
+					// Show answer and advance
+					setLeadRetries(0);
+					setModelVizActive(true); // Mini re-model
+				} else {
+					setLeadRetries((r) => r + 1);
+					setModelVizActive(true); // Replay counting
+				}
+			}
+		},
+		[currentProblem, store, tierConfig.damageOnCorrect, leadRetries],
+	);
+
+	// ─── TEST PHASE: standard gameplay ────────────────────
+	const handleTestAnswer = useCallback(
+		(answer: number | null, _responseTimeMs: number, _hadInput: boolean, _wasTimeout: boolean) => {
+			if (!currentProblem) return;
+			const isCorrect = answer === currentProblem.correctAnswer;
+
+			if (isCorrect) {
+				store.getState().applyTutorialDamage(tierConfig.damageOnCorrect);
+
+				(async () => {
+					await triggerBattleAnim("hero-attack");
+					await triggerBattleAnim("enemy-hit");
+
+					const state = store.getState();
+					if (state.tutorialEnemyHp <= 0) {
+						await triggerBattleAnim("enemy-defeat");
+						store.getState().completeTutorial();
+						return;
+					}
+
+					const nextIdx = state.tutorialProblemIndex + 1;
+					if (nextIdx >= state.tutorialProblemsInPhase) {
+						store.getState().completeTutorial();
+					} else {
+						store.getState().advanceTutorialProblem();
+					}
+				})();
+			} else {
+				// Brief re-model, then retry
+				triggerBattleAnim("hero-ouch");
+				setModelVizActive(true);
+			}
+		},
+		[currentProblem, store, tierConfig.damageOnCorrect],
+	);
+
+	// ─── Build card hand for Lead/Test phases ─────────────
+	const hand: Card[] = useMemo(() => {
+		if (tutorialPhase === "model") return [];
+		const startIdx = problemOffset.current + tutorialProblemIndex;
+		const remaining = totalProblems.slice(startIdx, startIdx + HAND_SIZE);
+		return remaining.map((p) => ({
+			problem: p,
+			shape: tierConfig.shape,
+			cost: CARD_COST,
+			ecStep: ECStep.NONE,
+			isErrorCorrection: false,
+			isMassedPractice: false,
+		}));
+	}, [tutorialPhase, tutorialProblemIndex, totalProblems, tierConfig.shape]);
+
+	// Set hand in store for CardHand to render
+	useEffect(() => {
+		if (tutorialPhase === "lead" || tutorialPhase === "test") {
+			store.getState().setHand(hand);
+		}
+	}, [hand, tutorialPhase, store]);
+
+	// ─── Skip tutorial (demo) ─────────────────────────────
+	const handleSkip = useCallback(() => {
+		store.getState().completeTutorial();
+	}, [store]);
+
+	// ─── Scaffold for Lead phase ──────────────────────────
+	const scaffold = useMemo(() => {
+		if (tutorialPhase !== "lead" || !currentProblem) return undefined;
+		const pViz = getVizTypeForProblem(currentProblem, vizType);
+		return (
+			<MathVisualization
+				type={pViz}
+				operandA={currentProblem.operandA}
+				operandB={currentProblem.operandB}
+				answer={currentProblem.correctAnswer}
+				speed="slow"
+				onComplete={() => setModelVizActive(false)}
+			/>
+		);
+	}, [tutorialPhase, currentProblem, vizType]);
+
+	// ─── RENDER ───────────────────────────────────────────
+
+	if (tutorialPhase === "complete") return null;
+
+	return (
+		<div style={{ position: "relative", width: "100%", height: "100%", overflow: "hidden" }}>
+			<BattleScene />
+			<StarCounter />
+
+			{/* Phase label */}
+			{phaseLabel && (
+				<div
+					style={{
+						position: "absolute",
+						top: "35%",
+						left: "50%",
+						transform: "translate(-50%, -50%)",
+						fontSize: "2rem",
+						fontWeight: 700,
+						color: "var(--color-accent)",
+						background: "rgba(0, 0, 0, 0.8)",
+						padding: "12px 32px",
+						borderRadius: "16px",
+						border: "2px solid var(--color-accent)",
+						zIndex: 90,
+						pointerEvents: "none",
+						animation: "tutorialLabelFade 1.5s ease-out forwards",
+					}}
+				>
+					{phaseLabel}
+				</div>
+			)}
+
+			{/* Model phase: auto-play visualization */}
+			{tutorialPhase === "model" && modelVizActive && currentProblem && (
+				<div
+					style={{
+						position: "absolute",
+						top: "40%",
+						left: "50%",
+						transform: "translate(-50%, -50%)",
+						background: "rgba(0, 0, 0, 0.85)",
+						padding: "24px",
+						borderRadius: "16px",
+						zIndex: 80,
+						textAlign: "center",
+					}}
+				>
+					<div style={{ fontSize: "1.5rem", fontWeight: 700, marginBottom: 12 }}>
+						{currentProblem.problemText}
+					</div>
+					<MathVisualization
+						type={getVizTypeForProblem(currentProblem, vizType)}
+						operandA={currentProblem.operandA}
+						operandB={currentProblem.operandB}
+						answer={currentProblem.correctAnswer}
+						speed={tutorialDepth === "confident" ? "fast" : "slow"}
+						onComplete={handleModelVizComplete}
+					/>
+				</div>
+			)}
+
+			{/* Lead phase: cards + scaffold overlay */}
+			{tutorialPhase === "lead" && (
+				<>
+					<CardHand />
+					<AnswerOverlay
+						onSubmit={handleLeadAnswer}
+						scaffold={modelVizActive ? undefined : scaffold}
+					/>
+				</>
+			)}
+
+			{/* Test phase: standard card play */}
+			{tutorialPhase === "test" && (
+				<>
+					<CardHand />
+					<AnswerOverlay onSubmit={handleTestAnswer} />
+				</>
+			)}
+
+			{/* Re-model overlay (for wrong answers in Lead/Test) */}
+			{(tutorialPhase === "lead" || tutorialPhase === "test") &&
+				modelVizActive &&
+				currentProblem && (
+					<div
+						style={{
+							position: "absolute",
+							top: "30%",
+							left: "50%",
+							transform: "translate(-50%, -50%)",
+							background: "rgba(0, 0, 0, 0.9)",
+							padding: "20px",
+							borderRadius: "12px",
+							zIndex: 95,
+							textAlign: "center",
+						}}
+					>
+						<div
+							style={{
+								fontSize: "1.25rem",
+								fontWeight: 700,
+								marginBottom: 8,
+								color: "var(--color-accent)",
+							}}
+						>
+							{currentProblem.problemText}
+						</div>
+						<MathVisualization
+							type={getVizTypeForProblem(currentProblem, vizType)}
+							operandA={currentProblem.operandA}
+							operandB={currentProblem.operandB}
+							answer={currentProblem.correctAnswer}
+							speed="normal"
+							onComplete={() => setModelVizActive(false)}
+						/>
+					</div>
+				)}
+
+			{/* Skip button (demo) */}
+			{DEMO_SKIP_FIGHT && (
+				<button
+					type="button"
+					onClick={handleSkip}
+					style={{
+						position: "absolute",
+						top: "var(--space-md)",
+						right: "var(--space-md)",
+						padding: "var(--space-xs) var(--space-sm)",
+						fontSize: "var(--font-size-small)",
+						background: "rgba(255, 255, 255, 0.1)",
+						color: "var(--color-text-muted)",
+						borderRadius: "var(--radius-sm)",
+						border: "1px solid var(--color-text-muted)",
+						opacity: 0.5,
+						zIndex: 95,
+					}}
+				>
+					Skip tutorial
+				</button>
+			)}
+
+			<style>{`
+				@keyframes tutorialLabelFade {
+					0% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+					20% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+					80% { opacity: 1; }
+					100% { opacity: 0; }
+				}
+				@media (prefers-reduced-motion: reduce) {
+					@keyframes tutorialLabelFade { 0%, 100% { opacity: 1; transform: translate(-50%, -50%); } }
+				}
+			`}</style>
+		</div>
+	);
+}
