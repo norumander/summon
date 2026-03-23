@@ -39,3 +39,4 @@ pnpm-debug.log*
 # Misc
 *.tsbuildinfo
 .turbo/
+.superpowers/
