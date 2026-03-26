@@ -1,0 +1,142 @@
+/**
+ * AudioManager — singleton that owns the AudioContext for the entire app.
+ *
+ * Lazy-loads audio clips on demand, caches as AudioBuffer objects.
+ * play() returns a Promise that resolves when the clip finishes — this
+ * drives synchronized counting animations.
+ *
+ * stop() cancels the current clip AND any pending sequence clips.
+ * The interrupted Promise rejects with AbortError.
+ */
+
+const MUTE_KEY = "summon_audio_muted";
+
+export class AudioManager {
+	private _ctx: AudioContext | null;
+	private cache = new Map<string, AudioBuffer>();
+	private currentSource: AudioBufferSourceNode | null = null;
+	private abortController: AbortController | null = null;
+	private _muted: boolean;
+	private _volume = 1;
+
+	constructor(ctx?: AudioContext) {
+		this._ctx = ctx ?? null;
+		this._muted =
+			typeof localStorage !== "undefined" ? localStorage.getItem(MUTE_KEY) === "true" : false;
+	}
+
+	/** Lazy AudioContext — created on first use (requires user interaction). */
+	getContext(): AudioContext {
+		if (!this._ctx) this._ctx = new AudioContext();
+		return this._ctx;
+	}
+
+	get muted(): boolean {
+		return this._muted;
+	}
+	set muted(value: boolean) {
+		this._muted = value;
+		if (typeof localStorage !== "undefined") {
+			localStorage.setItem(MUTE_KEY, String(value));
+		}
+	}
+
+	get volume(): number {
+		return this._volume;
+	}
+	set volume(value: number) {
+		this._volume = Math.max(0, Math.min(1, value));
+	}
+
+	async load(clipPath: string): Promise<AudioBuffer> {
+		const cached = this.cache.get(clipPath);
+		if (cached) return cached;
+
+		const response = await fetch(clipPath);
+		if (!response.ok) throw new Error(`Failed to load audio: ${clipPath}`);
+		const arrayBuffer = await response.arrayBuffer();
+		const audioBuffer = await this.getContext().decodeAudioData(arrayBuffer);
+		this.cache.set(clipPath, audioBuffer);
+		return audioBuffer;
+	}
+
+	async play(clipPath: string): Promise<void> {
+		if (this._muted) return;
+
+		const ctx = this.getContext();
+		if (ctx.state === "suspended") {
+			await ctx.resume();
+		}
+
+		const buffer = await this.load(clipPath);
+
+		return new Promise<void>((resolve, reject) => {
+			const ac = new AbortController();
+			this.abortController = ac;
+
+			const source = ctx.createBufferSource();
+			source.buffer = buffer;
+
+			const gain = ctx.createGain();
+			gain.gain.value = this._volume;
+			source.connect(gain);
+			gain.connect(ctx.destination);
+
+			this.currentSource = source;
+
+			const cleanup = () => {
+				source.removeEventListener("ended", onEnded);
+				ac.signal.removeEventListener("abort", onAbort);
+				this.currentSource = null;
+				this.abortController = null;
+			};
+
+			const onEnded = () => {
+				cleanup();
+				resolve();
+			};
+			const onAbort = () => {
+				try {
+					source.stop();
+				} catch {
+					/* already stopped */
+				}
+				cleanup();
+				reject(new DOMException("Playback aborted", "AbortError"));
+			};
+
+			source.addEventListener("ended", onEnded);
+			ac.signal.addEventListener("abort", onAbort);
+			source.start();
+		});
+	}
+
+	async playSequence(clipPaths: string[]): Promise<void> {
+		for (const path of clipPaths) {
+			await this.play(path);
+		}
+	}
+
+	stop(): void {
+		this.abortController?.abort();
+	}
+
+	async preload(clipPaths: string[]): Promise<void> {
+		await Promise.all(clipPaths.map((p) => this.load(p).catch(() => {})));
+	}
+}
+
+// Lazy singleton — created on first access
+let instance: AudioManager | null = null;
+
+export function getAudioManager(): AudioManager {
+	if (!instance) {
+		instance = new AudioManager();
+	}
+	return instance;
+}
+
+/** For testing: replace the singleton. */
+export function setAudioManager(mgr: AudioManager): void {
+	instance = mgr;
+}
