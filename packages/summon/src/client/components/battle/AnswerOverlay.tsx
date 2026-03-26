@@ -15,7 +15,6 @@
 
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { TIER_CONFIGS, type Tier } from "../../../shared/index.js";
-import { useNarration } from "../../hooks/use-narration.js";
 import { useGameStore } from "../../state/game-store.js";
 
 interface AnswerOverlayProps {
@@ -30,7 +29,6 @@ interface AnswerOverlayProps {
 }
 
 export function AnswerOverlay({ onSubmit, scaffold }: AnswerOverlayProps) {
-	const narration = useNarration();
 	const currentProblem = useGameStore((s) => s.currentProblem);
 	const answerOverlayOpen = useGameStore((s) => s.answerOverlayOpen);
 	const currentTier = useGameStore((s) => s.currentTier);
@@ -49,15 +47,6 @@ export function AnswerOverlay({ onSubmit, scaffold }: AnswerOverlayProps) {
 			setInputValue("");
 			setHadActivity(false);
 			startTimeRef.current = Date.now();
-
-			// Read problem aloud
-			const isSub = currentProblem.operationType?.includes("SUB");
-			const isMissing = currentProblem.operationType === "MISSING_ADDEND";
-			const op = isSub ? "minus" : "plus";
-			const clipId = isMissing
-				? `problems/what_${op}_${currentProblem.operandB}_equals_${currentProblem.operandA + currentProblem.operandB}`
-				: `problems/${currentProblem.operandA}_${op}_${currentProblem.operandB}`;
-			narration.play(`/audio/${clipId}.mp3`).catch(() => {});
 
 			// Focus after a brief delay for animation
 			const focusTimer = setTimeout(() => {
@@ -89,7 +78,6 @@ export function AnswerOverlay({ onSubmit, scaffold }: AnswerOverlayProps) {
 			e?.preventDefault();
 			if (!currentProblem) return;
 
-			narration.stop();
 			if (timeoutRef.current) clearTimeout(timeoutRef.current);
 
 			const elapsed = Date.now() - startTimeRef.current;

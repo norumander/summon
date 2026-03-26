@@ -35,10 +35,30 @@ import { StarCounter } from "./StarCounter.js";
 const CORRECT_CLIPS = ["/audio/ui/correct.mp3", "/audio/ui/thats_right.mp3", "/audio/ui/you_got_it.mp3", "/audio/ui/nice_job.mp3"];
 const WRONG_CLIPS = ["/audio/ui/not_quite.mp3", "/audio/ui/try_again.mp3", "/audio/ui/almost.mp3"];
 
+/** Build the clip path for a problem's read-aloud. */
+function problemClipPath(problem: { operationType: string; operandA: number; operandB: number }): string {
+	const isSub = problem.operationType?.includes("SUB");
+	const isMissing = problem.operationType === "MISSING_ADDEND";
+	const op = isSub ? "minus" : "plus";
+	if (isMissing) {
+		return `/audio/problems/what_${op}_${problem.operandB}_equals_${problem.operandA + problem.operandB}.mp3`;
+	}
+	return `/audio/problems/${problem.operandA}_${op}_${problem.operandB}.mp3`;
+}
+
 export function BattleOverlay() {
 	const store = useGameStore;
 	const narration = useNarration();
 	const hintTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+	const answerOverlayOpen = useGameStore((s) => s.answerOverlayOpen);
+	const currentProblem = useGameStore((s) => s.currentProblem);
+
+	// Narrate problem when overlay opens (centralized — not in AnswerOverlay)
+	useEffect(() => {
+		if (answerOverlayOpen && currentProblem) {
+			narration.play(problemClipPath(currentProblem)).catch(() => {});
+		}
+	}, [answerOverlayOpen, currentProblem, narration]);
 
 	// ─── Fill hand to HAND_SIZE ─────────────────────────
 	const fillHand = useCallback(() => {

@@ -68,6 +68,9 @@ export class AudioManager {
 	async play(clipPath: string): Promise<void> {
 		if (this._muted) return;
 
+		// Auto-stop any current playback — prevents all overlapping
+		this.stop();
+
 		const ctx = this.getContext();
 		if (ctx.state === "suspended") {
 			await ctx.resume();
