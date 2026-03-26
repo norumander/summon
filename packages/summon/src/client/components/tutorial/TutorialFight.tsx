@@ -373,17 +373,43 @@ export function TutorialFight() {
 		store.getState().completeTutorial();
 	}, [store]);
 
-	// ─── Lead phase scaffold (static, no audio) ──────────
+	// ─── Lead phase scaffold — counts up when card tapped ──
+	const answerOverlayOpen = useGameStore((s) => s.answerOverlayOpen);
 	const storeProblem = useGameStore((s) => s.currentProblem);
-	const scaffoldProblem = storeProblem ?? currentProblem;
-	const scaffoldViz = useMemo(() => {
-		if (tutorialPhase !== "lead" || !scaffoldProblem) return null;
-		return {
-			problem: scaffoldProblem,
-			count: scaffoldProblem.correctAnswer,
-			done: true,
-		};
-	}, [tutorialPhase, scaffoldProblem]);
+	const [scaffoldViz, setScaffoldViz] = useState<VizState | null>(null);
+	const scaffoldRunningRef = useRef<string>("");
+
+	useEffect(() => {
+		if (tutorialPhase !== "lead" || !answerOverlayOpen || !storeProblem) {
+			setScaffoldViz(null);
+			scaffoldRunningRef.current = "";
+			return;
+		}
+
+		// Don't re-run for the same problem
+		if (scaffoldRunningRef.current === storeProblem.problemId) return;
+		scaffoldRunningRef.current = storeProblem.problemId;
+
+		const problem = storeProblem;
+		setScaffoldViz({ problem, count: 0, done: false });
+
+		(async () => {
+			// Read the problem aloud
+			await playClip(problemClipPath(problem));
+			await delay(300);
+
+			// Count with audio
+			const pauseMs = PAUSE_MS.slow;
+			for (let i = 1; i <= problem.correctAnswer; i++) {
+				setScaffoldViz((prev) => prev ? { ...prev, count: i } : null);
+				await playClip(`/audio/counting/${numberToWord(i)}.mp3`);
+				await delay(pauseMs);
+			}
+
+			setScaffoldViz((prev) => prev ? { ...prev, done: true } : null);
+			await playClip(summaryClipPath(problem));
+		})();
+	}, [tutorialPhase, answerOverlayOpen, storeProblem]);
 
 	// ─── Cleanup on unmount ──────────────────────────────
 	useEffect(() => () => getAudioManager().stop(), []);

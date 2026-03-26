@@ -45,7 +45,7 @@ export function MathVisualization({
 	return null;
 }
 
-/** Addition visualization: two groups of stars merge and count. */
+/** Addition visualization: two groups of stars with numbers underneath. */
 function StarCountViz({
 	operandA,
 	operandB,
@@ -55,53 +55,70 @@ function StarCountViz({
 	const totalStars = operandA + operandB;
 
 	return (
-		<div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
-			{/* Star groups */}
-			<div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-				<div style={{ display: "flex", gap: 2 }}>
-					{Array.from({ length: operandA }, (_, i) => (
-						<span
-							key={`a-${i}`}
-							style={{
-								fontSize: "1.25rem",
-								opacity: i < count ? 1 : 0.3,
-								transition: "opacity 0.2s",
-							}}
-						>
-							⭐
-						</span>
-					))}
-				</div>
-				<span style={{ color: "var(--color-text-muted)", fontSize: "1.25rem" }}>+</span>
-				<div style={{ display: "flex", gap: 2 }}>
-					{Array.from({ length: operandB }, (_, i) => (
-						<span
-							key={`b-${i}`}
-							style={{
-								fontSize: "1.25rem",
-								opacity: operandA + i < count ? 1 : 0.3,
-								transition: "opacity 0.2s",
-							}}
-						>
-							⭐
-						</span>
-					))}
-				</div>
-			</div>
-
-			{/* Counter */}
+		<div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
+			{/* Problem equation — solved when done */}
 			<div
 				style={{
-					fontSize: "2rem",
+					fontSize: "1.5rem",
 					fontWeight: 700,
-					color: done ? "var(--color-accent)" : "var(--color-text)",
-					transition: "color 0.3s",
+					color: "var(--color-text)",
 				}}
 			>
-				{count > 0 ? count : ""}
-				{done && (
-					<span style={{ color: "var(--color-correct)", marginLeft: 8 }}>= {totalStars}</span>
-				)}
+				{operandA} + {operandB} ={" "}
+				<span style={{ color: done ? "var(--color-correct)" : "var(--color-text-muted)" }}>
+					{done ? totalStars : "?"}
+				</span>
+			</div>
+
+			{/* Star groups with numbers under each star */}
+			<div style={{ display: "flex", alignItems: "flex-start", gap: 16 }}>
+				<div style={{ display: "flex", gap: 4 }}>
+					{Array.from({ length: operandA }, (_, i) => {
+						const starNum = i + 1;
+						const lit = starNum <= count;
+						return (
+							<div key={`a-${i}`} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
+								<span style={{ fontSize: "1.25rem", opacity: lit ? 1 : 0.3, transition: "opacity 0.2s" }}>
+									⭐
+								</span>
+								<span
+									style={{
+										fontSize: "0.75rem",
+										fontWeight: 700,
+										color: lit ? "var(--color-accent)" : "transparent",
+										transition: "color 0.2s",
+									}}
+								>
+									{starNum}
+								</span>
+							</div>
+						);
+					})}
+				</div>
+				<span style={{ color: "var(--color-text-muted)", fontSize: "1.25rem", marginTop: 2 }}>+</span>
+				<div style={{ display: "flex", gap: 4 }}>
+					{Array.from({ length: operandB }, (_, i) => {
+						const starNum = operandA + i + 1;
+						const lit = starNum <= count;
+						return (
+							<div key={`b-${i}`} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
+								<span style={{ fontSize: "1.25rem", opacity: lit ? 1 : 0.3, transition: "opacity 0.2s" }}>
+									⭐
+								</span>
+								<span
+									style={{
+										fontSize: "0.75rem",
+										fontWeight: 700,
+										color: lit ? "var(--color-accent)" : "transparent",
+										transition: "color 0.2s",
+									}}
+								>
+									{starNum}
+								</span>
+							</div>
+						);
+					})}
+				</div>
 			</div>
 		</div>
 	);
