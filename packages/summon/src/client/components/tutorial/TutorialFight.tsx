@@ -4,7 +4,8 @@
  * DI-1 exception: Model phase auto-plays cards without student input.
  * This implements DI's own "Model" instructional step.
  *
- * Renders BattleScene with tutorial enemy (🎯) and manages phase transitions.
+ * Narration is orchestrated imperatively (not via useEffect) to avoid
+ * React cleanup killing async sequences mid-flight.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -13,7 +14,7 @@ import { DEMO_SKIP_FIGHT } from "../../../shared/feature-flags.js";
 import type { Problem } from "../../../shared/index.js";
 import { TIER_CONFIGS, type Tier } from "../../../shared/index.js";
 import { CARD_COST, type Card, ECStep, HAND_SIZE } from "../../../shared/index.js";
-import { useNarration } from "../../hooks/use-narration.js";
+import { getAudioManager } from "../../audio/audio-manager.js";
 import { numberToWord } from "../../audio/number-words.js";
 import { useGameStore } from "../../state/game-store.js";
 import { AnswerOverlay } from "../battle/AnswerOverlay.js";
@@ -29,11 +30,65 @@ const PHASE_LABELS: Record<string, string> = {
 	test: "Now You!",
 };
 
+const PHASE_CLIPS: Record<string, string> = {
+	model: "/audio/navigation/watch_this.mp3",
+	lead: "/audio/navigation/your_turn.mp3",
+	test: "/audio/navigation/now_you.mp3",
+};
+
+/** Build the audio clip path for a problem's read-aloud. */
+function problemClipPath(p: Problem): string {
+	const isSub = p.operationType?.includes("SUB");
+	const isMissing = p.operationType === "MISSING_ADDEND";
+	const op = isSub ? "minus" : "plus";
+	if (isMissing) {
+		return `/audio/problems/what_${op}_${p.operandB}_equals_${p.operandA + p.operandB}.mp3`;
+	}
+	return `/audio/problems/${p.operandA}_${op}_${p.operandB}.mp3`;
+}
+
+/** Build the audio clip path for a problem's summary sentence. */
+function summaryClipPath(p: Problem): string {
+	const isSub = p.operationType?.includes("SUB");
+	const isMissing = p.operationType === "MISSING_ADDEND";
+	const op = isSub ? "minus" : "plus";
+	if (isMissing) {
+		return `/audio/sentences/the_answer_is_${p.correctAnswer}.mp3`;
+	}
+	return `/audio/sentences/${p.operandA}_${op}_${p.operandB}_is_${p.correctAnswer}.mp3`;
+}
+
+function delay(ms: number): Promise<void> {
+	return new Promise((r) => setTimeout(r, ms));
+}
+
 /** Get viz type for a specific problem (handles MIXED tier). */
 function getVizTypeForProblem(problem: Problem, defaultViz: VizType): VizType {
 	if (problem.operationType.includes("SUB")) return "hp-subtract";
 	if (problem.operationType === "MISSING_ADDEND") return "hp-gap";
 	return defaultViz;
+}
+
+/** Play a clip via AudioManager directly (not through React hook). */
+async function playClip(path: string): Promise<void> {
+	try {
+		await getAudioManager().play(path);
+	} catch {
+		// Swallow AbortError or load failures
+	}
+}
+
+/** Preload clips for upcoming problems. */
+function preloadProblems(problems: Problem[]) {
+	const paths: string[] = [];
+	for (const p of problems) {
+		paths.push(problemClipPath(p));
+		paths.push(summaryClipPath(p));
+		for (let i = 1; i <= Math.min(p.correctAnswer, 20); i++) {
+			paths.push(`/audio/counting/${numberToWord(i)}.mp3`);
+		}
+	}
+	getAudioManager().preload([...new Set(paths)]).catch(() => {});
 }
 
 export function TutorialFight() {
@@ -46,7 +101,7 @@ export function TutorialFight() {
 	const tierConfig = TIER_CONFIGS[currentTier as Tier];
 	const vizType = useGameStore((s) => {
 		const cfg = TIER_CONFIGS[s.currentTier as Tier];
-		if (s.currentTier === 6) return "star-count"; // MIXED default
+		if (s.currentTier === 6) return "star-count";
 		if (cfg.operationType.includes("SUB")) return "hp-subtract";
 		if (cfg.operationType === "MISSING_ADDEND") return "hp-gap";
 		return "star-count";
@@ -58,139 +113,120 @@ export function TutorialFight() {
 		return generateTutorialProblems(currentTier as Tier, Math.max(total, 8));
 	}, [currentTier, tutorialDepth]);
 
-	const narration = useNarration();
-
 	const [phaseLabel, setPhaseLabel] = useState<string | null>(null);
 	const [modelVizActive, setModelVizActive] = useState(false);
 	const [remodelProblem, setRemodelProblem] = useState<Problem | null>(null);
 	const [leadRetries, setLeadRetries] = useState(0);
 	const problemOffset = useRef(0);
+	const runningRef = useRef(false); // prevents double-starts
 
-	// Track which problem we're on across all phases (memoized to prevent re-triggers on re-render)
+	// Track which problem we're on across all phases
 	const currentProblemIndex = problemOffset.current + tutorialProblemIndex;
 	const currentProblem = useMemo(
 		() => totalProblems[currentProblemIndex] ?? totalProblems[0],
 		[totalProblems, currentProblemIndex],
 	);
 
-	// ─── Phase label display ──────────────────────────────
-	useEffect(() => {
-		const label = PHASE_LABELS[tutorialPhase];
-		if (label) {
-			setPhaseLabel(label);
-			const timer = setTimeout(() => setPhaseLabel(null), 1500);
-			return () => clearTimeout(timer);
-		}
+	// ─── Imperative: show phase label with audio ─────────
+	const showPhaseLabel = useCallback(async (phase: string) => {
+		const label = PHASE_LABELS[phase];
+		const clip = PHASE_CLIPS[phase];
+		if (!label) return;
+
+		setPhaseLabel(label);
+		if (clip) await playClip(clip);
+		await delay(600);
 		setPhaseLabel(null);
-	}, [tutorialPhase]);
+	}, []);
 
-	// ─── Narration sequencing (centralized) ──────────────
-	// Single effect handles: phase label → problem read-aloud → viz start
-	// Prevents overlap by sequencing with async/await
-	const lastNarratedRef = useRef<string>("");
+	// ─── Imperative: run one model problem ───────────────
+	const runModelProblem = useCallback(
+		async (problem: Problem, isFirst: boolean) => {
+			// 1. Phase label on first problem only
+			if (isFirst) {
+				await showPhaseLabel("model");
+			}
 
+			// 2. Read the problem aloud
+			await playClip(problemClipPath(problem));
+			await delay(300);
+
+			// 3. Show the visualization (MathVisualization will count with audio)
+			setModelVizActive(true);
+
+			// 4. Wait for viz to complete (handleModelVizComplete will be called)
+			// — control passes to handleModelVizComplete via onComplete prop
+		},
+		[showPhaseLabel],
+	);
+
+	// ─── Kick off model phase on mount / phase change ────
 	useEffect(() => {
-		if (!tutorialPhase || tutorialPhase === "complete" || !currentProblem) return;
+		if (tutorialPhase !== "model" || !currentProblem || runningRef.current) return;
+		runningRef.current = true;
 
-		// Guard: don't re-narrate the same problem (prevents alt-tab re-trigger)
-		const narrationKey = `${tutorialPhase}-${currentProblem.problemId}`;
-		if (lastNarratedRef.current === narrationKey) return;
-		lastNarratedRef.current = narrationKey;
+		// Preload clips for all problems
+		preloadProblems(totalProblems.slice(currentProblemIndex, currentProblemIndex + 5));
 
-		let cancelled = false;
-
-		(async () => {
-			// 1. Preload upcoming clips
-			const clipPaths: string[] = [];
-			const upcoming = totalProblems.slice(
-				currentProblemIndex,
-				currentProblemIndex + (store.getState().tutorialProblemsInPhase ?? 3),
-			);
-			for (const p of upcoming) {
-				const isSub = p.operationType?.includes("SUB");
-				const op = isSub ? "minus" : "plus";
-				clipPaths.push(`/audio/problems/${p.operandA}_${op}_${p.operandB}.mp3`);
-				for (let i = 1; i <= Math.min(p.correctAnswer, 20); i++) {
-					clipPaths.push(`/audio/counting/${numberToWord(i)}.mp3`);
-				}
-			}
-			narration.preload([...new Set(clipPaths)]).catch(() => {});
-
-			// 2. Play phase label (only on first problem of phase)
-			if (tutorialProblemIndex === 0) {
-				const clipMap: Record<string, string> = {
-					model: "/audio/navigation/watch_this.mp3",
-					lead: "/audio/navigation/your_turn.mp3",
-					test: "/audio/navigation/now_you.mp3",
-				};
-				const phaseClip = clipMap[tutorialPhase];
-				if (phaseClip) {
-					await narration.play(phaseClip).catch(() => {});
-					if (cancelled) return;
-					// Brief pause after phase label before starting
-					await new Promise((r) => setTimeout(r, 600));
-					if (cancelled) return;
-				}
-			}
-
-			// 3. For model phase: play problem read-aloud, then start viz
-			if (tutorialPhase === "model") {
-				const isSub = currentProblem.operationType?.includes("SUB");
-				const isMissing = currentProblem.operationType === "MISSING_ADDEND";
-				const op = isSub ? "minus" : "plus";
-				const clipId = isMissing
-					? `problems/what_${op}_${currentProblem.operandB}_equals_${currentProblem.operandA + currentProblem.operandB}`
-					: `problems/${currentProblem.operandA}_${op}_${currentProblem.operandB}`;
-				await narration.play(`/audio/${clipId}.mp3`).catch(() => {});
-				if (cancelled) return;
-
-				// Now start viz — audio is done, no overlap
-				setModelVizActive(true);
-			}
-		})();
+		runModelProblem(currentProblem, tutorialProblemIndex === 0);
 
 		return () => {
-			cancelled = true;
+			// Don't cancel the sequence — just mark not running so a new phase can start
 		};
-	}, [tutorialPhase, currentProblem, currentProblemIndex, tutorialProblemIndex, totalProblems, narration, store]);
+	}, [tutorialPhase, currentProblem, currentProblemIndex, tutorialProblemIndex, runModelProblem, totalProblems]);
 
-	const handleModelVizComplete = useCallback(() => {
+	// ─── Model viz complete → summary → damage → advance ─
+	const handleModelVizComplete = useCallback(async () => {
 		setModelVizActive(false);
 
-		(async () => {
-			// Play summary sentence and wait for it to finish
-			if (currentProblem) {
-				const isSub = currentProblem.operationType?.includes("SUB");
-				const isMissing = currentProblem.operationType === "MISSING_ADDEND";
-				const op = isSub ? "minus" : "plus";
-				const answer = currentProblem.correctAnswer;
-				const summaryClip = isMissing
-					? `sentences/the_answer_is_${answer}`
-					: `sentences/${currentProblem.operandA}_${op}_${currentProblem.operandB}_is_${answer}`;
-				await narration.play(`/audio/${summaryClip}.mp3`).catch(() => {});
+		if (!currentProblem) return;
+
+		// Play summary sentence and wait
+		await playClip(summaryClipPath(currentProblem));
+
+		// Deal damage
+		store.getState().applyTutorialDamage(tierConfig.damageOnCorrect);
+
+		// Attack animation
+		await triggerBattleAnim("hero-attack");
+		await triggerBattleAnim("enemy-hit");
+
+		// Pause before next
+		await delay(800);
+
+		// Advance
+		const state = store.getState();
+		const nextIdx = state.tutorialProblemIndex + 1;
+
+		if (nextIdx >= state.tutorialProblemsInPhase) {
+			// Phase complete
+			problemOffset.current += state.tutorialProblemsInPhase;
+			runningRef.current = false; // allow next phase to start
+			store.getState().advanceTutorialPhase();
+		} else {
+			// Next problem in same phase
+			store.getState().advanceTutorialProblem();
+			// The store update triggers re-render → effect runs with new problem
+			runningRef.current = false;
+
+			// Get the next problem and run it
+			const nextProblem = totalProblems[problemOffset.current + nextIdx];
+			if (nextProblem) {
+				runningRef.current = true;
+				await runModelProblem(nextProblem, false);
 			}
+		}
+	}, [currentProblem, store, tierConfig.damageOnCorrect, totalProblems, runModelProblem]);
 
-			// Auto-deal damage
-			store.getState().applyTutorialDamage(tierConfig.damageOnCorrect);
+	// ─── Lead/Test phase label (one-time on phase entry) ──
+	const phaseLabelShownRef = useRef<string>("");
+	useEffect(() => {
+		if (tutorialPhase === "model" || tutorialPhase === "complete") return;
+		if (phaseLabelShownRef.current === tutorialPhase) return;
+		phaseLabelShownRef.current = tutorialPhase;
 
-			// Wait for attack animation to finish
-			await triggerBattleAnim("hero-attack");
-			await triggerBattleAnim("enemy-hit");
-
-			// Pause before advancing so audio doesn't overlap
-			await new Promise((r) => setTimeout(r, 800));
-
-			// Advance to next model problem or next phase
-			const state = store.getState();
-			const nextIdx = state.tutorialProblemIndex + 1;
-			if (nextIdx >= state.tutorialProblemsInPhase) {
-				problemOffset.current += state.tutorialProblemsInPhase;
-				store.getState().advanceTutorialPhase();
-			} else {
-				store.getState().advanceTutorialProblem();
-			}
-		})();
-	}, [store, tierConfig.damageOnCorrect, currentProblem, narration]);
+		showPhaseLabel(tutorialPhase);
+	}, [tutorialPhase, showPhaseLabel]);
 
 	// ─── LEAD PHASE: guided with scaffold ─────────────────
 	const handleLeadAnswer = useCallback(
@@ -207,6 +243,7 @@ export function TutorialFight() {
 				setLeadRetries(0);
 
 				(async () => {
+					await playClip("/audio/ui/correct.mp3");
 					await triggerBattleAnim("hero-attack");
 					await triggerBattleAnim("enemy-hit");
 
@@ -220,16 +257,17 @@ export function TutorialFight() {
 					}
 				})();
 			} else {
-				// Wrong — show re-model for the SPECIFIC problem the user got wrong
-				triggerBattleAnim("hero-ouch");
-				setTimeout(() => {
+				(async () => {
+					await playClip("/audio/ui/not_quite.mp3");
+					triggerBattleAnim("hero-ouch");
+					await delay(400);
 					if (leadRetries >= 2) {
 						setLeadRetries(0);
 					} else {
 						setLeadRetries((r) => r + 1);
 					}
 					setRemodelProblem(problem);
-				}, 400);
+				})();
 			}
 		},
 		[currentProblem, store, tierConfig.damageOnCorrect, leadRetries],
@@ -249,12 +287,14 @@ export function TutorialFight() {
 				store.getState().applyTutorialDamage(tierConfig.damageOnCorrect);
 
 				(async () => {
+					await playClip("/audio/ui/correct.mp3");
 					await triggerBattleAnim("hero-attack");
 					await triggerBattleAnim("enemy-hit");
 
 					const state = store.getState();
 					if (state.tutorialEnemyHp <= 0) {
 						await triggerBattleAnim("enemy-defeat");
+						await playClip("/audio/ui/enemy_defeated.mp3");
 						store.getState().completeTutorial();
 						return;
 					}
@@ -267,9 +307,12 @@ export function TutorialFight() {
 					}
 				})();
 			} else {
-				// Show re-model for the SPECIFIC problem the user got wrong
-				triggerBattleAnim("hero-ouch");
-				setTimeout(() => setRemodelProblem(problem), 400);
+				(async () => {
+					await playClip("/audio/ui/not_quite.mp3");
+					triggerBattleAnim("hero-ouch");
+					await delay(400);
+					setRemodelProblem(problem);
+				})();
 			}
 		},
 		[currentProblem, store, tierConfig.damageOnCorrect],
@@ -299,12 +342,11 @@ export function TutorialFight() {
 
 	// ─── Skip tutorial (demo) ─────────────────────────────
 	const handleSkip = useCallback(() => {
+		getAudioManager().stop();
 		store.getState().completeTutorial();
 	}, [store]);
 
 	// ─── Scaffold for Lead phase ──────────────────────────
-	// Use the store's currentProblem (the card the user actually tapped),
-	// not the tutorial's internal tracking, so the scaffold matches the overlay.
 	const storeProblem = useGameStore((s) => s.currentProblem);
 	const scaffold = useMemo(() => {
 		const problem = storeProblem ?? currentProblem;
@@ -317,10 +359,18 @@ export function TutorialFight() {
 				operandB={problem.operandB}
 				answer={problem.correctAnswer}
 				speed="slow"
-				onComplete={() => setModelVizActive(false)}
+				onComplete={() => {}}
+				narrate={false}
 			/>
 		);
 	}, [tutorialPhase, storeProblem, currentProblem, vizType]);
+
+	// ─── Cleanup on unmount ──────────────────────────────
+	useEffect(() => {
+		return () => {
+			getAudioManager().stop();
+		};
+	}, []);
 
 	// ─── RENDER ───────────────────────────────────────────
 
