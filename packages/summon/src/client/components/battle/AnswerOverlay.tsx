@@ -96,6 +96,10 @@ export function AnswerOverlay({ onSubmit, scaffold }: AnswerOverlayProps) {
 
 	return (
 		<div
+			onClick={() => {
+				getAudioManager().stop();
+				useGameStore.getState().closeAnswerOverlay();
+			}}
 			style={{
 				position: "absolute",
 				inset: 0,
@@ -104,10 +108,12 @@ export function AnswerOverlay({ onSubmit, scaffold }: AnswerOverlayProps) {
 				alignItems: "center",
 				justifyContent: "center",
 				zIndex: 100,
+				cursor: "pointer",
 			}}
 		>
 			<form
 				onSubmit={handleSubmit}
+				onClick={(e) => e.stopPropagation()}
 				style={{
 					display: "flex",
 					flexDirection: "column",
