@@ -29,6 +29,13 @@ export const AUDIO_CONFIG = {
 		boss_defeated: "You defeated the boss!",
 	},
 
+	/** Comparison challenge / intent clip texts */
+	comparisonClips: {
+		bigger_than: "Bigger than",
+		smaller_than: "Smaller than",
+		equal_to: "Equal to",
+	},
+
 	/** Navigation/tutorial clip texts */
 	navigationClips: {
 		watch_this: "Watch this!",

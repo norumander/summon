@@ -115,6 +115,12 @@ export function BattleOverlay() {
 		const challenge = generateComparison(0, maxAnswer, handAnswers);
 		store.getState().setComparisonChallenge(challenge);
 
+		// Narrate the comparison challenge
+		const opKey = challenge.operator === "greater" ? "bigger_than"
+			: challenge.operator === "less" ? "smaller_than"
+			: "equal_to";
+		narration.play(`/audio/comparison/${opKey}_${challenge.targetNumber}.mp3`).catch(() => {});
+
 		// Schedule hints based on adaptive difficulty
 		const difficulty = computeDifficulty(state.comparisonMatchHistory);
 		const delay = HINT_DELAYS[difficulty];

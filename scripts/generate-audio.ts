@@ -114,7 +114,19 @@ function buildClipList(): Map<string, ClipEntry> {
 		});
 	}
 
-	// 4. Navigation clips
+	// 4. Comparison challenge clips: "Bigger than 5", "Smaller than 3", "Equal to 7"
+	for (const [key, prefix] of Object.entries(AUDIO_CONFIG.comparisonClips)) {
+		for (let n = 1; n <= 20; n++) {
+			addClip(clips, {
+				id: `comparison/${key}_${n}`,
+				text: `${prefix} ${WORDS[n]}!`,
+				outputPath: `${PUBLIC_DIR}/comparison/${key}_${n}.mp3`,
+				category: "ui",
+			});
+		}
+	}
+
+	// 5. Navigation clips
 	for (const [key, text] of Object.entries(AUDIO_CONFIG.navigationClips)) {
 		addClip(clips, {
 			id: `navigation/${key}`,
