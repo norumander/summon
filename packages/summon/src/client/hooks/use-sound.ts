@@ -9,7 +9,9 @@
  * - Audio loads lazily (not blocking TTI)
  */
 
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
+import { getAudioManager } from "../audio/audio-manager.js";
+import { useNarration } from "./use-narration.js";
 
 export type SoundEffect =
 	| "card-play"
@@ -20,14 +22,9 @@ export type SoundEffect =
 	| "tier-unlock"
 	| "boss-entrance";
 
-// Web Audio API context — created lazily on first user interaction
-let audioContext: AudioContext | null = null;
-
+// Shared AudioContext via AudioManager singleton
 function getAudioContext(): AudioContext {
-	if (!audioContext) {
-		audioContext = new AudioContext();
-	}
-	return audioContext;
+	return getAudioManager().getContext();
 }
 
 /**
@@ -125,10 +122,11 @@ function playSynthSound(type: SoundEffect): void {
 }
 
 /**
- * Sound hook — provides play function and mute toggle.
+ * Sound hook — provides play function and shared mute toggle.
+ * Mute state is shared with useNarration via AudioManager.
  */
 export function useSound() {
-	const [muted, setMuted] = useState(false);
+	const { muted, toggleMute } = useNarration();
 
 	const play = useCallback(
 		(effect: SoundEffect) => {
@@ -141,10 +139,6 @@ export function useSound() {
 		},
 		[muted],
 	);
-
-	const toggleMute = useCallback(() => {
-		setMuted((prev) => !prev);
-	}, []);
 
 	return { play, muted, toggleMute };
 }
