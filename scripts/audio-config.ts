@@ -3,16 +3,16 @@
  * Voice ID to be set after audition (see audition-voice.ts).
  */
 export const AUDIO_CONFIG = {
-	/** ElevenLabs voice ID — set after voice audition */
-	voiceId: "PLACEHOLDER_VOICE_ID",
+	/** ElevenLabs voice ID — Matilda (warm, peppy, kid-friendly) */
+	voiceId: "XrExE9yKIg1WjnnlVkGX",
 
 	/** Voice settings per clip category */
 	voiceSettings: {
-		counting: { stability: 0.7, similarity_boost: 0.75 },
-		problems: { stability: 0.7, similarity_boost: 0.75 },
-		sentences: { stability: 0.5, similarity_boost: 0.8 },
-		ui: { stability: 0.5, similarity_boost: 0.8 },
-		navigation: { stability: 0.5, similarity_boost: 0.8 },
+		counting: { stability: 0.3, similarity_boost: 0.75, style: 0.7 },
+		problems: { stability: 0.3, similarity_boost: 0.75, style: 0.7 },
+		sentences: { stability: 0.3, similarity_boost: 0.75, style: 0.7 },
+		ui: { stability: 0.25, similarity_boost: 0.75, style: 0.8 },
+		navigation: { stability: 0.25, similarity_boost: 0.75, style: 0.8 },
 	},
 
 	/** Static UI feedback clip texts */
@@ -24,7 +24,7 @@ export const AUDIO_CONFIG = {
 		not_quite: "Not quite!",
 		try_again: "Try again!",
 		almost: "Almost!",
-		enemy_defeated: "You did it!",
+		enemy_defeated: "You did it!!",
 		earned_a_star: "You earned a star!",
 		boss_defeated: "You defeated the boss!",
 	},
