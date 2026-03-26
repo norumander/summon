@@ -2,10 +2,12 @@
  * TutorialFight — orchestrates Model → Lead → Test phases.
  *
  * DI-1 exception: Model phase auto-plays cards without student input.
- * This implements DI's own "Model" instructional step.
  *
- * Narration is orchestrated imperatively (not via useEffect) to avoid
- * React cleanup killing async sequences mid-flight.
+ * KEY ARCHITECTURE: TutorialFight owns ALL counting state and audio.
+ * MathVisualization is a pure display component — it receives count/done
+ * as props and renders them. No effects, no audio, no timers in the viz.
+ * This eliminates the class of bugs where React effect cleanup kills
+ * async audio sequences or multiple components fight over playback.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -23,12 +25,7 @@ import { CardHand } from "../battle/CardHand.js";
 import { StarCounter } from "../battle/StarCounter.js";
 import { MathVisualization } from "./MathVisualization.js";
 
-/** Phase labels shown briefly at the start of each phase. */
-const PHASE_LABELS: Record<string, string> = {
-	model: "Watch This!",
-	lead: "Your Turn!",
-	test: "Now You!",
-};
+// ─── Audio helpers (imperative, not React) ────────────
 
 const PHASE_CLIPS: Record<string, string> = {
 	model: "/audio/navigation/watch_this.mp3",
@@ -36,7 +33,24 @@ const PHASE_CLIPS: Record<string, string> = {
 	test: "/audio/navigation/now_you.mp3",
 };
 
-/** Build the audio clip path for a problem's read-aloud. */
+const PAUSE_MS: Record<string, number> = {
+	slow: 300,
+	normal: 150,
+	fast: 50,
+};
+
+function delay(ms: number): Promise<void> {
+	return new Promise((r) => setTimeout(r, ms));
+}
+
+async function playClip(path: string): Promise<void> {
+	try {
+		await getAudioManager().play(path);
+	} catch {
+		// Swallow AbortError or load failures
+	}
+}
+
 function problemClipPath(p: Problem): string {
 	const isSub = p.operationType?.includes("SUB");
 	const isMissing = p.operationType === "MISSING_ADDEND";
@@ -47,7 +61,6 @@ function problemClipPath(p: Problem): string {
 	return `/audio/problems/${p.operandA}_${op}_${p.operandB}.mp3`;
 }
 
-/** Build the audio clip path for a problem's summary sentence. */
 function summaryClipPath(p: Problem): string {
 	const isSub = p.operationType?.includes("SUB");
 	const isMissing = p.operationType === "MISSING_ADDEND";
@@ -58,27 +71,12 @@ function summaryClipPath(p: Problem): string {
 	return `/audio/sentences/${p.operandA}_${op}_${p.operandB}_is_${p.correctAnswer}.mp3`;
 }
 
-function delay(ms: number): Promise<void> {
-	return new Promise((r) => setTimeout(r, ms));
-}
-
-/** Get viz type for a specific problem (handles MIXED tier). */
 function getVizTypeForProblem(problem: Problem, defaultViz: VizType): VizType {
 	if (problem.operationType.includes("SUB")) return "hp-subtract";
 	if (problem.operationType === "MISSING_ADDEND") return "hp-gap";
 	return defaultViz;
 }
 
-/** Play a clip via AudioManager directly (not through React hook). */
-async function playClip(path: string): Promise<void> {
-	try {
-		await getAudioManager().play(path);
-	} catch {
-		// Swallow AbortError or load failures
-	}
-}
-
-/** Preload clips for upcoming problems. */
 function preloadProblems(problems: Problem[]) {
 	const paths: string[] = [];
 	for (const p of problems) {
@@ -89,6 +87,15 @@ function preloadProblems(problems: Problem[]) {
 		}
 	}
 	getAudioManager().preload([...new Set(paths)]).catch(() => {});
+}
+
+// ─── Component ────────────────────────────────────────
+
+/** Viz state owned by TutorialFight, passed as props to MathVisualization. */
+interface VizState {
+	problem: Problem;
+	count: number;
+	done: boolean;
 }
 
 export function TutorialFight() {
@@ -107,128 +114,115 @@ export function TutorialFight() {
 		return "star-count";
 	}) as VizType;
 
-	// Generate all tutorial problems upfront
 	const totalProblems = useMemo(() => {
 		const total = tutorialDepth === "confident" ? 2 : tutorialDepth === "struggling" ? 7 : 6;
 		return generateTutorialProblems(currentTier as Tier, Math.max(total, 8));
 	}, [currentTier, tutorialDepth]);
 
 	const [phaseLabel, setPhaseLabel] = useState<string | null>(null);
-	const [modelVizActive, setModelVizActive] = useState(false);
+	const [vizState, setVizState] = useState<VizState | null>(null);
 	const [remodelProblem, setRemodelProblem] = useState<Problem | null>(null);
+	const [remodelViz, setRemodelViz] = useState<VizState | null>(null);
 	const [leadRetries, setLeadRetries] = useState(0);
 	const problemOffset = useRef(0);
-	const runningRef = useRef(false); // prevents double-starts
+	const runningRef = useRef(false);
 
-	// Track which problem we're on across all phases
 	const currentProblemIndex = problemOffset.current + tutorialProblemIndex;
 	const currentProblem = useMemo(
 		() => totalProblems[currentProblemIndex] ?? totalProblems[0],
 		[totalProblems, currentProblemIndex],
 	);
 
-	// ─── Imperative: show phase label with audio ─────────
-	const showPhaseLabel = useCallback(async (phase: string) => {
-		const label = PHASE_LABELS[phase];
-		const clip = PHASE_CLIPS[phase];
-		if (!label) return;
+	// ─── The entire model phase sequence — one async function ──
+	const runModelSequence = useCallback(async () => {
+		const state = store.getState();
+		const problemsInPhase = state.tutorialProblemsInPhase;
+		const speed = tutorialDepth === "confident" ? "fast" : "slow";
+		const pauseMs = PAUSE_MS[speed] ?? 300;
 
-		setPhaseLabel(label);
-		if (clip) await playClip(clip);
-		await delay(600);
-		setPhaseLabel(null);
-	}, []);
+		// Preload
+		preloadProblems(totalProblems.slice(problemOffset.current, problemOffset.current + problemsInPhase));
 
-	// ─── Imperative: run one model problem ───────────────
-	const runModelProblem = useCallback(
-		async (problem: Problem, isFirst: boolean) => {
-			// 1. Phase label on first problem only
-			if (isFirst) {
-				await showPhaseLabel("model");
+		for (let pi = 0; pi < problemsInPhase; pi++) {
+			const problem = totalProblems[problemOffset.current + pi];
+			if (!problem) break;
+
+			// Phase label on first problem only
+			if (pi === 0) {
+				setPhaseLabel("Watch This!");
+				await playClip(PHASE_CLIPS.model);
+				await delay(400);
+				setPhaseLabel(null);
 			}
 
-			// 2. Read the problem aloud
+			// Read problem aloud: "What is 4 + 4?"
 			await playClip(problemClipPath(problem));
 			await delay(300);
 
-			// 3. Show the visualization (MathVisualization will count with audio)
-			setModelVizActive(true);
+			// Show viz and count — parent owns the state
+			setVizState({ problem, count: 0, done: false });
 
-			// 4. Wait for viz to complete (handleModelVizComplete will be called)
-			// — control passes to handleModelVizComplete via onComplete prop
-		},
-		[showPhaseLabel],
-	);
+			// Wait a frame so the viz DOM is painted
+			await new Promise<void>((r) => requestAnimationFrame(() => r()));
+			await delay(300);
 
-	// ─── Kick off model phase on mount / phase change ────
-	useEffect(() => {
-		if (tutorialPhase !== "model" || !currentProblem || runningRef.current) return;
-		runningRef.current = true;
+			// Count with audio — each step: update count, play clip, pause
+			for (let i = 1; i <= problem.correctAnswer; i++) {
+				setVizState((prev) => prev ? { ...prev, count: i } : null);
+				await playClip(`/audio/counting/${numberToWord(i)}.mp3`);
+				await delay(pauseMs);
+			}
 
-		// Preload clips for all problems
-		preloadProblems(totalProblems.slice(currentProblemIndex, currentProblemIndex + 5));
+			// Done
+			setVizState((prev) => prev ? { ...prev, done: true } : null);
+			await playClip(summaryClipPath(problem));
+			await delay(500);
 
-		runModelProblem(currentProblem, tutorialProblemIndex === 0);
+			// Hide viz
+			setVizState(null);
 
-		return () => {
-			// Don't cancel the sequence — just mark not running so a new phase can start
-		};
-	}, [tutorialPhase, currentProblem, currentProblemIndex, tutorialProblemIndex, runModelProblem, totalProblems]);
+			// Deal damage + animate
+			store.getState().applyTutorialDamage(tierConfig.damageOnCorrect);
+			await triggerBattleAnim("hero-attack");
+			await triggerBattleAnim("enemy-hit");
+			await delay(600);
 
-	// ─── Model viz complete → summary → damage → advance ─
-	const handleModelVizComplete = useCallback(async () => {
-		setModelVizActive(false);
-
-		if (!currentProblem) return;
-
-		// Play summary sentence and wait
-		await playClip(summaryClipPath(currentProblem));
-
-		// Deal damage
-		store.getState().applyTutorialDamage(tierConfig.damageOnCorrect);
-
-		// Attack animation
-		await triggerBattleAnim("hero-attack");
-		await triggerBattleAnim("enemy-hit");
-
-		// Pause before next
-		await delay(800);
-
-		// Advance
-		const state = store.getState();
-		const nextIdx = state.tutorialProblemIndex + 1;
-
-		if (nextIdx >= state.tutorialProblemsInPhase) {
-			// Phase complete
-			problemOffset.current += state.tutorialProblemsInPhase;
-			runningRef.current = false; // allow next phase to start
-			store.getState().advanceTutorialPhase();
-		} else {
-			// Next problem in same phase
-			store.getState().advanceTutorialProblem();
-			// The store update triggers re-render → effect runs with new problem
-			runningRef.current = false;
-
-			// Get the next problem and run it
-			const nextProblem = totalProblems[problemOffset.current + nextIdx];
-			if (nextProblem) {
-				runningRef.current = true;
-				await runModelProblem(nextProblem, false);
+			// Advance store index (but we drive the loop ourselves)
+			if (pi < problemsInPhase - 1) {
+				store.getState().advanceTutorialProblem();
 			}
 		}
-	}, [currentProblem, store, tierConfig.damageOnCorrect, totalProblems, runModelProblem]);
 
-	// ─── Lead/Test phase label (one-time on phase entry) ──
+		// Phase complete — advance to lead or test
+		problemOffset.current += problemsInPhase;
+		runningRef.current = false;
+		store.getState().advanceTutorialPhase();
+	}, [store, tierConfig.damageOnCorrect, totalProblems, tutorialDepth]);
+
+	// ─── Kick off model phase ─────────────────────────────
+	useEffect(() => {
+		if (tutorialPhase !== "model" || runningRef.current) return;
+		runningRef.current = true;
+		runModelSequence();
+	}, [tutorialPhase, runModelSequence]);
+
+	// ─── Lead/Test phase label ────────────────────────────
 	const phaseLabelShownRef = useRef<string>("");
 	useEffect(() => {
 		if (tutorialPhase === "model" || tutorialPhase === "complete") return;
 		if (phaseLabelShownRef.current === tutorialPhase) return;
 		phaseLabelShownRef.current = tutorialPhase;
 
-		showPhaseLabel(tutorialPhase);
-	}, [tutorialPhase, showPhaseLabel]);
+		(async () => {
+			const clip = PHASE_CLIPS[tutorialPhase];
+			setPhaseLabel(tutorialPhase === "lead" ? "Your Turn!" : "Now You!");
+			if (clip) await playClip(clip);
+			await delay(600);
+			setPhaseLabel(null);
+		})();
+	}, [tutorialPhase]);
 
-	// ─── LEAD PHASE: guided with scaffold ─────────────────
+	// ─── Lead answer handler ──────────────────────────────
 	const handleLeadAnswer = useCallback(
 		(answer: number | null, _responseTimeMs: number, _hadInput: boolean, _wasTimeout: boolean) => {
 			const problem = store.getState().currentProblem ?? currentProblem;
@@ -237,6 +231,7 @@ export function TutorialFight() {
 
 			store.getState().closeAnswerOverlay();
 			setRemodelProblem(null);
+			setRemodelViz(null);
 
 			if (isCorrect) {
 				store.getState().applyTutorialDamage(tierConfig.damageOnCorrect);
@@ -261,19 +256,36 @@ export function TutorialFight() {
 					await playClip("/audio/ui/not_quite.mp3");
 					triggerBattleAnim("hero-ouch");
 					await delay(400);
+
 					if (leadRetries >= 2) {
 						setLeadRetries(0);
 					} else {
 						setLeadRetries((r) => r + 1);
 					}
+
+					// Run re-model counting for the wrong problem
 					setRemodelProblem(problem);
+					setRemodelViz({ problem, count: 0, done: false });
+
+					await delay(300);
+					const pauseMs = PAUSE_MS.normal;
+					for (let i = 1; i <= problem.correctAnswer; i++) {
+						setRemodelViz((prev) => prev ? { ...prev, count: i } : null);
+						await playClip(`/audio/counting/${numberToWord(i)}.mp3`);
+						await delay(pauseMs);
+					}
+					setRemodelViz((prev) => prev ? { ...prev, done: true } : null);
+					await playClip(summaryClipPath(problem));
+					await delay(800);
+					setRemodelProblem(null);
+					setRemodelViz(null);
 				})();
 			}
 		},
 		[currentProblem, store, tierConfig.damageOnCorrect, leadRetries],
 	);
 
-	// ─── TEST PHASE: standard gameplay ────────────────────
+	// ─── Test answer handler ──────────────────────────────
 	const handleTestAnswer = useCallback(
 		(answer: number | null, _responseTimeMs: number, _hadInput: boolean, _wasTimeout: boolean) => {
 			const problem = store.getState().currentProblem ?? currentProblem;
@@ -282,6 +294,7 @@ export function TutorialFight() {
 
 			store.getState().closeAnswerOverlay();
 			setRemodelProblem(null);
+			setRemodelViz(null);
 
 			if (isCorrect) {
 				store.getState().applyTutorialDamage(tierConfig.damageOnCorrect);
@@ -311,7 +324,22 @@ export function TutorialFight() {
 					await playClip("/audio/ui/not_quite.mp3");
 					triggerBattleAnim("hero-ouch");
 					await delay(400);
+
 					setRemodelProblem(problem);
+					setRemodelViz({ problem, count: 0, done: false });
+
+					await delay(300);
+					const pauseMs = PAUSE_MS.normal;
+					for (let i = 1; i <= problem.correctAnswer; i++) {
+						setRemodelViz((prev) => prev ? { ...prev, count: i } : null);
+						await playClip(`/audio/counting/${numberToWord(i)}.mp3`);
+						await delay(pauseMs);
+					}
+					setRemodelViz((prev) => prev ? { ...prev, done: true } : null);
+					await playClip(summaryClipPath(problem));
+					await delay(800);
+					setRemodelProblem(null);
+					setRemodelViz(null);
 				})();
 			}
 		},
@@ -333,44 +361,32 @@ export function TutorialFight() {
 		}));
 	}, [tutorialPhase, tutorialProblemIndex, totalProblems, tierConfig.shape]);
 
-	// Set hand in store for CardHand to render
 	useEffect(() => {
 		if (tutorialPhase === "lead" || tutorialPhase === "test") {
 			store.getState().setHand(hand);
 		}
 	}, [hand, tutorialPhase, store]);
 
-	// ─── Skip tutorial (demo) ─────────────────────────────
+	// ─── Skip tutorial ────────────────────────────────────
 	const handleSkip = useCallback(() => {
 		getAudioManager().stop();
 		store.getState().completeTutorial();
 	}, [store]);
 
-	// ─── Scaffold for Lead phase ──────────────────────────
+	// ─── Lead phase scaffold (static, no audio) ──────────
 	const storeProblem = useGameStore((s) => s.currentProblem);
-	const scaffold = useMemo(() => {
-		const problem = storeProblem ?? currentProblem;
-		if (tutorialPhase !== "lead" || !problem) return undefined;
-		const pViz = getVizTypeForProblem(problem, vizType);
-		return (
-			<MathVisualization
-				type={pViz}
-				operandA={problem.operandA}
-				operandB={problem.operandB}
-				answer={problem.correctAnswer}
-				speed="slow"
-				onComplete={() => {}}
-				narrate={false}
-			/>
-		);
-	}, [tutorialPhase, storeProblem, currentProblem, vizType]);
+	const scaffoldProblem = storeProblem ?? currentProblem;
+	const scaffoldViz = useMemo(() => {
+		if (tutorialPhase !== "lead" || !scaffoldProblem) return null;
+		return {
+			problem: scaffoldProblem,
+			count: scaffoldProblem.correctAnswer,
+			done: true,
+		};
+	}, [tutorialPhase, scaffoldProblem]);
 
 	// ─── Cleanup on unmount ──────────────────────────────
-	useEffect(() => {
-		return () => {
-			getAudioManager().stop();
-		};
-	}, []);
+	useEffect(() => () => getAudioManager().stop(), []);
 
 	// ─── RENDER ───────────────────────────────────────────
 
@@ -405,8 +421,8 @@ export function TutorialFight() {
 				</div>
 			)}
 
-			{/* Model phase: auto-play visualization */}
-			{tutorialPhase === "model" && modelVizActive && currentProblem && (
+			{/* Model phase visualization — parent-controlled count */}
+			{vizState && (
 				<div
 					style={{
 						position: "absolute",
@@ -421,31 +437,42 @@ export function TutorialFight() {
 					}}
 				>
 					<div style={{ fontSize: "1.5rem", fontWeight: 700, marginBottom: 12 }}>
-						{currentProblem.problemText}
+						{vizState.problem.problemText}
 					</div>
 					<MathVisualization
-						type={getVizTypeForProblem(currentProblem, vizType)}
-						operandA={currentProblem.operandA}
-						operandB={currentProblem.operandB}
-						answer={currentProblem.correctAnswer}
-						speed={tutorialDepth === "confident" ? "fast" : "slow"}
-						onComplete={handleModelVizComplete}
+						type={getVizTypeForProblem(vizState.problem, vizType)}
+						operandA={vizState.problem.operandA}
+						operandB={vizState.problem.operandB}
+						answer={vizState.problem.correctAnswer}
+						count={vizState.count}
+						done={vizState.done}
 					/>
 				</div>
 			)}
 
-			{/* Lead phase: cards + scaffold overlay */}
+			{/* Lead phase: cards + answer overlay */}
 			{tutorialPhase === "lead" && (
 				<>
 					<CardHand />
 					<AnswerOverlay
 						onSubmit={handleLeadAnswer}
-						scaffold={modelVizActive ? undefined : scaffold}
+						scaffold={
+							scaffoldViz ? (
+								<MathVisualization
+									type={getVizTypeForProblem(scaffoldViz.problem, vizType)}
+									operandA={scaffoldViz.problem.operandA}
+									operandB={scaffoldViz.problem.operandB}
+									answer={scaffoldViz.problem.correctAnswer}
+									count={scaffoldViz.count}
+									done={scaffoldViz.done}
+								/>
+							) : undefined
+						}
 					/>
 				</>
 			)}
 
-			{/* Test phase: standard card play */}
+			{/* Test phase: cards + answer overlay */}
 			{tutorialPhase === "test" && (
 				<>
 					<CardHand />
@@ -453,8 +480,8 @@ export function TutorialFight() {
 				</>
 			)}
 
-			{/* Re-model overlay (for wrong answers in Lead/Test) */}
-			{remodelProblem && (
+			{/* Re-model overlay (wrong answers in Lead/Test) */}
+			{remodelProblem && remodelViz && (
 				<div
 					style={{
 						position: "absolute",
@@ -483,8 +510,8 @@ export function TutorialFight() {
 						operandA={remodelProblem.operandA}
 						operandB={remodelProblem.operandB}
 						answer={remodelProblem.correctAnswer}
-						speed="normal"
-						onComplete={() => setRemodelProblem(null)}
+						count={remodelViz.count}
+						done={remodelViz.done}
 					/>
 				</div>
 			)}
