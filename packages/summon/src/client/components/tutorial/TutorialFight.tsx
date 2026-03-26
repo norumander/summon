@@ -229,6 +229,7 @@ export function TutorialFight() {
 			if (!problem) return;
 			const isCorrect = answer === problem.correctAnswer;
 
+			getAudioManager().stop();
 			store.getState().closeAnswerOverlay();
 			setRemodelProblem(null);
 			setRemodelViz(null);
@@ -292,6 +293,7 @@ export function TutorialFight() {
 			if (!problem) return;
 			const isCorrect = answer === problem.correctAnswer;
 
+			getAudioManager().stop();
 			store.getState().closeAnswerOverlay();
 			setRemodelProblem(null);
 			setRemodelViz(null);
@@ -377,18 +379,21 @@ export function TutorialFight() {
 	const answerOverlayOpen = useGameStore((s) => s.answerOverlayOpen);
 	const storeProblem = useGameStore((s) => s.currentProblem);
 	const [scaffoldViz, setScaffoldViz] = useState<VizState | null>(null);
+	const scaffoldCancelRef = useRef(false);
 	const scaffoldRunningRef = useRef<string>("");
 
 	useEffect(() => {
 		if (tutorialPhase !== "lead" || !answerOverlayOpen || !storeProblem) {
 			setScaffoldViz(null);
 			scaffoldRunningRef.current = "";
+			scaffoldCancelRef.current = true;
 			return;
 		}
 
 		// Don't re-run for the same problem
 		if (scaffoldRunningRef.current === storeProblem.problemId) return;
 		scaffoldRunningRef.current = storeProblem.problemId;
+		scaffoldCancelRef.current = false;
 
 		const problem = storeProblem;
 		setScaffoldViz({ problem, count: 0, done: false });
@@ -396,19 +401,28 @@ export function TutorialFight() {
 		(async () => {
 			// Read the problem aloud
 			await playClip(problemClipPath(problem));
+			if (scaffoldCancelRef.current) return;
 			await delay(300);
+			if (scaffoldCancelRef.current) return;
 
 			// Count with audio
 			const pauseMs = PAUSE_MS.slow;
 			for (let i = 1; i <= problem.correctAnswer; i++) {
+				if (scaffoldCancelRef.current) return;
 				setScaffoldViz((prev) => prev ? { ...prev, count: i } : null);
 				await playClip(`/audio/counting/${numberToWord(i)}.mp3`);
+				if (scaffoldCancelRef.current) return;
 				await delay(pauseMs);
 			}
 
+			if (scaffoldCancelRef.current) return;
 			setScaffoldViz((prev) => prev ? { ...prev, done: true } : null);
 			await playClip(summaryClipPath(problem));
 		})();
+
+		return () => {
+			scaffoldCancelRef.current = true;
+		};
 	}, [tutorialPhase, answerOverlayOpen, storeProblem]);
 
 	// ─── Cleanup on unmount ──────────────────────────────
