@@ -6,10 +6,16 @@
  * - hp-subtract: segmented bar, segments fade out, count remainder (subtraction)
  * - hp-gap: segmented bar with gap, count the gap (missing addend)
  *
+ * When narrate=true and audio is unmuted, counting is driven by audio clip
+ * playback (each count step waits for the clip to finish). Otherwise falls
+ * back to timer-based animation with age-appropriate speeds.
+ *
  * Respects prefers-reduced-motion: static layout with final count.
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNarration } from "../../hooks/use-narration.js";
+import { countingClipId } from "../../audio/number-words.js";
 import { SegmentedHPBar } from "./SegmentedHPBar.js";
 
 export interface MathVisualizationProps {
@@ -19,13 +25,27 @@ export interface MathVisualizationProps {
 	answer: number;
 	speed: "slow" | "normal" | "fast";
 	onComplete: () => void;
+	/** When true (default) and unmuted, counting is driven by audio clips. */
+	narrate?: boolean;
 }
 
+/** Timer-based step durations (fallback when muted). */
 const SPEED_MS: Record<string, number> = {
-	slow: 500,
-	normal: 350,
-	fast: 200,
+	slow: 800,
+	normal: 500,
+	fast: 300,
 };
+
+/** Pause between audio counting clips. */
+const PAUSE_MS: Record<string, number> = {
+	slow: 300,
+	normal: 150,
+	fast: 50,
+};
+
+function delay(ms: number): Promise<void> {
+	return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 export function MathVisualization({
 	type,
@@ -34,8 +54,9 @@ export function MathVisualization({
 	answer,
 	speed,
 	onComplete,
+	narrate = true,
 }: MathVisualizationProps) {
-	const stepMs = SPEED_MS[speed] ?? 350;
+	const stepMs = SPEED_MS[speed] ?? 500;
 	const [count, setCount] = useState(0);
 	const [phase, setPhase] = useState<"counting" | "done">("counting");
 	const [prefersReduced] = useState(() =>
@@ -44,31 +65,86 @@ export function MathVisualization({
 			: false,
 	);
 
+	const narration = useNarration();
+	const useAudio = narrate && !narration.muted && !prefersReduced;
+	const abortRef = useRef(false);
+
 	// Reduced motion: show final state immediately
 	useEffect(() => {
-		if (prefersReduced) {
-			setCount(answer);
-			setPhase("done");
-			const timer = setTimeout(onComplete, 500);
-			return () => clearTimeout(timer);
-		}
-	}, [prefersReduced, answer, onComplete]);
+		if (!prefersReduced) return;
+		setCount(answer);
+		setPhase("done");
 
-	// Animated counting
+		if (narrate && !narration.muted) {
+			// Play just the summary pause, then complete
+			let cancelled = false;
+			delay(1500).then(() => {
+				if (!cancelled) onComplete();
+			});
+			return () => {
+				cancelled = true;
+			};
+		}
+
+		const timer = setTimeout(onComplete, 500);
+		return () => clearTimeout(timer);
+	}, [prefersReduced, answer, onComplete, narrate, narration.muted]);
+
+	// Audio-driven counting
 	useEffect(() => {
-		if (prefersReduced) return;
+		if (!useAudio || prefersReduced) return;
 		if (phase !== "counting") return;
 
-		const target = answer;
-		if (count >= target) {
+		abortRef.current = false;
+
+		async function runAudioCounting() {
+			const pauseMs = PAUSE_MS[speed] ?? 150;
+
+			for (let i = 1; i <= answer; i++) {
+				if (abortRef.current) return;
+				setCount(i);
+				try {
+					await narration.play(`/audio/${countingClipId(i)}.mp3`);
+				} catch {
+					return; // Aborted
+				}
+				if (abortRef.current) return;
+				await delay(pauseMs);
+			}
+
+			if (abortRef.current) return;
 			setPhase("done");
-			const timer = setTimeout(onComplete, stepMs * 2);
-			return () => clearTimeout(timer);
+		}
+
+		runAudioCounting();
+
+		return () => {
+			abortRef.current = true;
+			narration.stop();
+		};
+	}, [useAudio, phase, answer, speed, narration, prefersReduced]);
+
+	// Timer-based counting fallback (when muted or narrate=false)
+	useEffect(() => {
+		if (useAudio || prefersReduced) return;
+		if (phase !== "counting") return;
+
+		if (count >= answer) {
+			setPhase("done");
+			return;
 		}
 
 		const timer = setTimeout(() => setCount((c) => c + 1), stepMs);
 		return () => clearTimeout(timer);
-	}, [count, answer, phase, stepMs, prefersReduced, onComplete]);
+	}, [useAudio, count, answer, phase, stepMs, prefersReduced]);
+
+	// Fire onComplete after "done" pause (both modes)
+	useEffect(() => {
+		if (phase !== "done" || prefersReduced) return;
+
+		const timer = setTimeout(onComplete, useAudio ? 500 : stepMs * 2);
+		return () => clearTimeout(timer);
+	}, [phase, prefersReduced, onComplete, stepMs, useAudio]);
 
 	if (type === "star-count") {
 		return (
