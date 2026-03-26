@@ -73,7 +73,11 @@ export function BattleOverlay() {
 		const opKey = comparisonChallenge.operator === "greater" ? "bigger_than"
 			: comparisonChallenge.operator === "less" ? "smaller_than"
 			: "equal_to";
-		narration.play(`/audio/comparison/${opKey}_${comparisonChallenge.targetNumber}.mp3`).catch(() => {});
+		// Delay so feedback ("You got it!") finishes before the intent is read
+		const timer = setTimeout(() => {
+			narration.play(`/audio/comparison/${opKey}_${comparisonChallenge.targetNumber}.mp3`).catch(() => {});
+		}, 1200);
+		return () => clearTimeout(timer);
 	}, [comparisonChallenge, narration]);
 
 	// ─── Fill hand to HAND_SIZE ─────────────────────────

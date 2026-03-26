@@ -160,7 +160,7 @@ export function TutorialFight() {
 
 			// Wait for DOM to paint the viz element
 			await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
-			await delay(200);
+			await delay(500);
 
 			// NOW read problem aloud: "What is 4 + 4?"
 			await playClip(problemClipPath(problem));
