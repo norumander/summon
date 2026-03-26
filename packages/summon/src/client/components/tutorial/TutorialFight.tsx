@@ -462,9 +462,6 @@ export function TutorialFight() {
 						textAlign: "center",
 					}}
 				>
-					<div style={{ fontSize: "1.5rem", fontWeight: 700, marginBottom: 12 }}>
-						{vizState.problem.problemText}
-					</div>
 					<MathVisualization
 						type={getVizTypeForProblem(vizState.problem, vizType)}
 						operandA={vizState.problem.operandA}
@@ -521,16 +518,6 @@ export function TutorialFight() {
 						textAlign: "center",
 					}}
 				>
-					<div
-						style={{
-							fontSize: "1.25rem",
-							fontWeight: 700,
-							marginBottom: 8,
-							color: "var(--color-accent)",
-						}}
-					>
-						{remodelProblem.problemText}
-					</div>
 					<MathVisualization
 						type={getVizTypeForProblem(remodelProblem, vizType)}
 						operandA={remodelProblem.operandA}
