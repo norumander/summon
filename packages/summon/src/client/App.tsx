@@ -8,6 +8,7 @@ import { Suspense, lazy } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { AuthGuard } from "./components/AuthGuard.js";
 import { SyncIndicator } from "./components/SyncIndicator.js";
+import { ToastContainer } from "./components/Toast.js";
 import { HomePage } from "./pages/HomePage.js";
 import { LandingPage } from "./pages/LandingPage.js";
 import { OnboardingPage } from "./pages/OnboardingPage.js";
@@ -78,6 +79,7 @@ export function App() {
 				/>
 			</Routes>
 			<SyncIndicator />
+			<ToastContainer />
 		</BrowserRouter>
 	);
 }

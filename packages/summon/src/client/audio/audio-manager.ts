@@ -9,7 +9,12 @@
  * The interrupted Promise rejects with AbortError.
  */
 
+import { showToast } from "../components/Toast.js";
+
 const MUTE_KEY = "summon_audio_muted";
+
+/** Tracks which clip paths have already been warned about (avoid toast spam). */
+const warnedPaths = new Set<string>();
 
 export class AudioManager {
 	private _ctx: AudioContext | null;
@@ -68,7 +73,16 @@ export class AudioManager {
 			await ctx.resume();
 		}
 
-		const buffer = await this.load(clipPath);
+		let buffer: AudioBuffer;
+		try {
+			buffer = await this.load(clipPath);
+		} catch {
+			if (!warnedPaths.has(clipPath)) {
+				warnedPaths.add(clipPath);
+				showToast(`Audio clip not found: ${clipPath}`, "warning");
+			}
+			return;
+		}
 
 		return new Promise<void>((resolve, reject) => {
 			const ac = new AbortController();

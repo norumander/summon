@@ -11,6 +11,7 @@ import { getAscension } from "../../engine/ascension.js";
 import { generateRunMap } from "../../engine/run-map.js";
 import { computeTutorialDepth, getTutorialConfig } from "../../engine/tutorial-system.js";
 import { type StudentProgressState, TIER_CONFIGS, Tier } from "../../shared/index.js";
+import { MuteToggle } from "../components/MuteToggle.js";
 import { RunMapView } from "../components/RunMapView.js";
 import { TIER_BACKGROUNDS, TierBadge, getTierInfo } from "../components/TierBadge.js";
 import { BattleOverlay } from "../components/battle/BattleOverlay.js";
@@ -184,7 +185,10 @@ export function BattlePage() {
 						Map {currentMapIndex + 1} of 3 — {ascension.name}
 					</div>
 				</div>
-				<StarCounter />
+				<div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+					<StarCounter />
+					<MuteToggle />
+				</div>
 				<RunMapView runMap={runMap} onSelectNode={handleSelectNode} />
 			</div>
 		);

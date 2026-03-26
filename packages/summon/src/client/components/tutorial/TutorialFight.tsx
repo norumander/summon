@@ -13,6 +13,8 @@ import { DEMO_SKIP_FIGHT } from "../../../shared/feature-flags.js";
 import type { Problem } from "../../../shared/index.js";
 import { TIER_CONFIGS, type Tier } from "../../../shared/index.js";
 import { CARD_COST, type Card, ECStep, HAND_SIZE } from "../../../shared/index.js";
+import { useNarration } from "../../hooks/use-narration.js";
+import { numberToWord } from "../../audio/number-words.js";
 import { useGameStore } from "../../state/game-store.js";
 import { AnswerOverlay } from "../battle/AnswerOverlay.js";
 import { BattleScene, triggerBattleAnim } from "../battle/BattleScene.js";
@@ -56,8 +58,11 @@ export function TutorialFight() {
 		return generateTutorialProblems(currentTier as Tier, Math.max(total, 8));
 	}, [currentTier, tutorialDepth]);
 
+	const narration = useNarration();
+
 	const [phaseLabel, setPhaseLabel] = useState<string | null>(null);
 	const [modelVizActive, setModelVizActive] = useState(false);
+	const [remodelProblem, setRemodelProblem] = useState<Problem | null>(null);
 	const [leadRetries, setLeadRetries] = useState(0);
 	const problemOffset = useRef(0);
 
@@ -76,16 +81,69 @@ export function TutorialFight() {
 		setPhaseLabel(null);
 	}, [tutorialPhase]);
 
+	// ─── Phase narration ─────────────────────────────────
+	useEffect(() => {
+		if (!tutorialPhase || tutorialPhase === "complete") return;
+		const clipMap: Record<string, string> = {
+			model: "/audio/navigation/watch_this.mp3",
+			lead: "/audio/navigation/your_turn.mp3",
+			test: "/audio/navigation/now_you.mp3",
+		};
+		const clip = clipMap[tutorialPhase];
+		if (clip) narration.play(clip).catch(() => {});
+	}, [tutorialPhase, narration]);
+
+	// ─── Preload clips for upcoming problems ─────────────
+	useEffect(() => {
+		if (!totalProblems.length) return;
+		const offset = problemOffset.current;
+		const problemsInPhase = store.getState().tutorialProblemsInPhase;
+		const upcoming = totalProblems.slice(offset, offset + problemsInPhase);
+
+		const clipPaths: string[] = [];
+		for (const p of upcoming) {
+			const isSub = p.operationType?.includes("SUB");
+			const op = isSub ? "minus" : "plus";
+			clipPaths.push(`/audio/problems/${p.operandA}_${op}_${p.operandB}.mp3`);
+			for (let i = 1; i <= Math.min(p.correctAnswer, 20); i++) {
+				clipPaths.push(`/audio/counting/${numberToWord(i)}.mp3`);
+			}
+		}
+		narration.preload([...new Set(clipPaths)]).catch(() => {});
+	}, [tutorialPhase, totalProblems, narration, store]);
+
 	// ─── MODEL PHASE: auto-play ───────────────────────────
 	useEffect(() => {
 		if (tutorialPhase !== "model" || !currentProblem) return;
 
-		// Show viz, then auto-advance
-		setModelVizActive(true);
-	}, [tutorialPhase, currentProblem]);
+		// Play problem read-aloud, then start viz
+		const isSub = currentProblem.operationType?.includes("SUB");
+		const isMissing = currentProblem.operationType === "MISSING_ADDEND";
+		const op = isSub ? "minus" : "plus";
+		const clipId = isMissing
+			? `problems/what_${op}_${currentProblem.operandB}_equals_${currentProblem.operandA + currentProblem.operandB}`
+			: `problems/${currentProblem.operandA}_${op}_${currentProblem.operandB}`;
+
+		narration
+			.play(`/audio/${clipId}.mp3`)
+			.then(() => setModelVizActive(true))
+			.catch(() => setModelVizActive(true)); // Start viz even if narration fails
+	}, [tutorialPhase, currentProblem, narration]);
 
 	const handleModelVizComplete = useCallback(() => {
 		setModelVizActive(false);
+
+		// Play summary sentence
+		if (currentProblem) {
+			const isSub = currentProblem.operationType?.includes("SUB");
+			const isMissing = currentProblem.operationType === "MISSING_ADDEND";
+			const op = isSub ? "minus" : "plus";
+			const answer = currentProblem.correctAnswer;
+			const summaryClip = isMissing
+				? `sentences/the_answer_is_${answer}`
+				: `sentences/${currentProblem.operandA}_${op}_${currentProblem.operandB}_is_${answer}`;
+			narration.play(`/audio/${summaryClip}.mp3`).catch(() => {});
+		}
 
 		// Auto-deal damage
 		store.getState().applyTutorialDamage(tierConfig.damageOnCorrect);
@@ -105,13 +163,17 @@ export function TutorialFight() {
 				store.getState().advanceTutorialProblem();
 			}
 		})();
-	}, [store, tierConfig.damageOnCorrect]);
+	}, [store, tierConfig.damageOnCorrect, currentProblem, narration]);
 
 	// ─── LEAD PHASE: guided with scaffold ─────────────────
 	const handleLeadAnswer = useCallback(
 		(answer: number | null, _responseTimeMs: number, _hadInput: boolean, _wasTimeout: boolean) => {
-			if (!currentProblem) return;
-			const isCorrect = answer === currentProblem.correctAnswer;
+			const problem = store.getState().currentProblem ?? currentProblem;
+			if (!problem) return;
+			const isCorrect = answer === problem.correctAnswer;
+
+			store.getState().closeAnswerOverlay();
+			setRemodelProblem(null);
 
 			if (isCorrect) {
 				store.getState().applyTutorialDamage(tierConfig.damageOnCorrect);
@@ -131,16 +193,16 @@ export function TutorialFight() {
 					}
 				})();
 			} else {
-				// Wrong — replay viz, max 3 retries
+				// Wrong — show re-model for the SPECIFIC problem the user got wrong
 				triggerBattleAnim("hero-ouch");
-				if (leadRetries >= 2) {
-					// Show answer and advance
-					setLeadRetries(0);
-					setModelVizActive(true); // Mini re-model
-				} else {
-					setLeadRetries((r) => r + 1);
-					setModelVizActive(true); // Replay counting
-				}
+				setTimeout(() => {
+					if (leadRetries >= 2) {
+						setLeadRetries(0);
+					} else {
+						setLeadRetries((r) => r + 1);
+					}
+					setRemodelProblem(problem);
+				}, 400);
 			}
 		},
 		[currentProblem, store, tierConfig.damageOnCorrect, leadRetries],
@@ -149,8 +211,12 @@ export function TutorialFight() {
 	// ─── TEST PHASE: standard gameplay ────────────────────
 	const handleTestAnswer = useCallback(
 		(answer: number | null, _responseTimeMs: number, _hadInput: boolean, _wasTimeout: boolean) => {
-			if (!currentProblem) return;
-			const isCorrect = answer === currentProblem.correctAnswer;
+			const problem = store.getState().currentProblem ?? currentProblem;
+			if (!problem) return;
+			const isCorrect = answer === problem.correctAnswer;
+
+			store.getState().closeAnswerOverlay();
+			setRemodelProblem(null);
 
 			if (isCorrect) {
 				store.getState().applyTutorialDamage(tierConfig.damageOnCorrect);
@@ -174,9 +240,9 @@ export function TutorialFight() {
 					}
 				})();
 			} else {
-				// Brief re-model, then retry
+				// Show re-model for the SPECIFIC problem the user got wrong
 				triggerBattleAnim("hero-ouch");
-				setModelVizActive(true);
+				setTimeout(() => setRemodelProblem(problem), 400);
 			}
 		},
 		[currentProblem, store, tierConfig.damageOnCorrect],
@@ -210,20 +276,24 @@ export function TutorialFight() {
 	}, [store]);
 
 	// ─── Scaffold for Lead phase ──────────────────────────
+	// Use the store's currentProblem (the card the user actually tapped),
+	// not the tutorial's internal tracking, so the scaffold matches the overlay.
+	const storeProblem = useGameStore((s) => s.currentProblem);
 	const scaffold = useMemo(() => {
-		if (tutorialPhase !== "lead" || !currentProblem) return undefined;
-		const pViz = getVizTypeForProblem(currentProblem, vizType);
+		const problem = storeProblem ?? currentProblem;
+		if (tutorialPhase !== "lead" || !problem) return undefined;
+		const pViz = getVizTypeForProblem(problem, vizType);
 		return (
 			<MathVisualization
 				type={pViz}
-				operandA={currentProblem.operandA}
-				operandB={currentProblem.operandB}
-				answer={currentProblem.correctAnswer}
+				operandA={problem.operandA}
+				operandB={problem.operandB}
+				answer={problem.correctAnswer}
 				speed="slow"
 				onComplete={() => setModelVizActive(false)}
 			/>
 		);
-	}, [tutorialPhase, currentProblem, vizType]);
+	}, [tutorialPhase, storeProblem, currentProblem, vizType]);
 
 	// ─── RENDER ───────────────────────────────────────────
 
@@ -307,42 +377,40 @@ export function TutorialFight() {
 			)}
 
 			{/* Re-model overlay (for wrong answers in Lead/Test) */}
-			{(tutorialPhase === "lead" || tutorialPhase === "test") &&
-				modelVizActive &&
-				currentProblem && (
+			{remodelProblem && (
+				<div
+					style={{
+						position: "absolute",
+						top: "30%",
+						left: "50%",
+						transform: "translate(-50%, -50%)",
+						background: "rgba(0, 0, 0, 0.9)",
+						padding: "20px",
+						borderRadius: "12px",
+						zIndex: 95,
+						textAlign: "center",
+					}}
+				>
 					<div
 						style={{
-							position: "absolute",
-							top: "30%",
-							left: "50%",
-							transform: "translate(-50%, -50%)",
-							background: "rgba(0, 0, 0, 0.9)",
-							padding: "20px",
-							borderRadius: "12px",
-							zIndex: 95,
-							textAlign: "center",
+							fontSize: "1.25rem",
+							fontWeight: 700,
+							marginBottom: 8,
+							color: "var(--color-accent)",
 						}}
 					>
-						<div
-							style={{
-								fontSize: "1.25rem",
-								fontWeight: 700,
-								marginBottom: 8,
-								color: "var(--color-accent)",
-							}}
-						>
-							{currentProblem.problemText}
-						</div>
-						<MathVisualization
-							type={getVizTypeForProblem(currentProblem, vizType)}
-							operandA={currentProblem.operandA}
-							operandB={currentProblem.operandB}
-							answer={currentProblem.correctAnswer}
-							speed="normal"
-							onComplete={() => setModelVizActive(false)}
-						/>
+						{remodelProblem.problemText}
 					</div>
-				)}
+					<MathVisualization
+						type={getVizTypeForProblem(remodelProblem, vizType)}
+						operandA={remodelProblem.operandA}
+						operandB={remodelProblem.operandB}
+						answer={remodelProblem.correctAnswer}
+						speed="normal"
+						onComplete={() => setRemodelProblem(null)}
+					/>
+				</div>
+			)}
 
 			{/* Skip button (demo) */}
 			{DEMO_SKIP_FIGHT && (

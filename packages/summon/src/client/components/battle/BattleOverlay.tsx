@@ -25,14 +25,19 @@ import {
 	TIER_CONFIGS,
 	type Tier,
 } from "../../../shared/index.js";
+import { useNarration } from "../../hooks/use-narration.js";
 import { type AnswerResult, useGameStore } from "../../state/game-store.js";
 import { AnswerOverlay } from "./AnswerOverlay.js";
 import { triggerBattleAnim } from "./BattleScene.js";
 import { CardHand } from "./CardHand.js";
 import { StarCounter } from "./StarCounter.js";
 
+const CORRECT_CLIPS = ["/audio/ui/correct.mp3", "/audio/ui/thats_right.mp3", "/audio/ui/you_got_it.mp3", "/audio/ui/nice_job.mp3"];
+const WRONG_CLIPS = ["/audio/ui/not_quite.mp3", "/audio/ui/try_again.mp3", "/audio/ui/almost.mp3"];
+
 export function BattleOverlay() {
 	const store = useGameStore;
+	const narration = useNarration();
 	const hintTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
 	// ─── Fill hand to HAND_SIZE ─────────────────────────
@@ -174,6 +179,13 @@ export function BattleOverlay() {
 				showDamage?.(damage);
 			}
 
+			// Narrate feedback
+			if (isCorrect) {
+				narration.play(CORRECT_CLIPS[Math.floor(Math.random() * CORRECT_CLIPS.length)]).catch(() => {});
+			} else {
+				narration.play(WRONG_CLIPS[Math.floor(Math.random() * WRONG_CLIPS.length)]).catch(() => {});
+			}
+
 			// Play animations, then refill hand + new comparison
 			(async () => {
 				if (isCorrect) {
@@ -181,6 +193,7 @@ export function BattleOverlay() {
 					await triggerBattleAnim("enemy-hit");
 					if (result.enemyDefeated) {
 						await triggerBattleAnim("enemy-defeat");
+						narration.play("/audio/ui/enemy_defeated.mp3").catch(() => {});
 						store.getState().completeCurrentNode();
 						return;
 					}

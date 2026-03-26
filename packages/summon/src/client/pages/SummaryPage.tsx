@@ -5,12 +5,15 @@
  * Below-threshold runs framed as progress with encouragement.
  */
 
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { MuteToggle } from "../components/MuteToggle.js";
+import { useNarration } from "../hooks/use-narration.js";
 import { useGameStore } from "../state/game-store.js";
 
 export function SummaryPage() {
 	const navigate = useNavigate();
+	const narration = useNarration();
 	const starsEarned = useGameStore((s) => s.starsEarned);
 	const starsPossible = useGameStore((s) => s.starsPossible);
 	const session = useGameStore((s) => s.session);
@@ -19,6 +22,12 @@ export function SummaryPage() {
 	const metThreshold = starsEarned >= threshold;
 	const perfectDodge = starsPossible > 0 && starsEarned === starsPossible;
 	const _accuracy = starsPossible > 0 ? Math.round((starsEarned / starsPossible) * 100) : 0;
+
+	// Play victory narration on mount
+	useEffect(() => {
+		const clip = metThreshold ? "/audio/navigation/amazing_run.mp3" : "/audio/navigation/great_run.mp3";
+		narration.play(clip).catch(() => {});
+	}, [metThreshold, narration]);
 
 	const handlePlayAgain = useCallback(() => {
 		useGameStore.getState().endSession();
@@ -42,6 +51,10 @@ export function SummaryPage() {
 				padding: "var(--space-lg)",
 			}}
 		>
+			<div style={{ position: "absolute", top: "var(--space-md)", right: "var(--space-md)" }}>
+				<MuteToggle />
+			</div>
+
 			<h1 style={{ fontSize: "2.5rem", color: "var(--color-accent)" }}>
 				{metThreshold ? "Amazing Run!" : "Great Run!"}
 			</h1>
