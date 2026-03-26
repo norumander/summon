@@ -74,52 +74,6 @@ export function BattleScene() {
 		return () => clearInterval(interval);
 	}, [animState]);
 
-	// Hero position based on animation
-	const heroStyle = (): React.CSSProperties => {
-		const base: React.CSSProperties = {
-			position: "absolute",
-			bottom: "30%",
-			left: "20%",
-			fontSize: "4rem",
-			transition: "transform 0.15s ease-out",
-			zIndex: 2,
-		};
-
-		switch (animState) {
-			case "hero-attack":
-				return { ...base, transform: "translateX(80px) translateY(-20px)" };
-			case "hero-dodge":
-				return { ...base, transform: "translateX(-30px) translateY(-15px)" };
-			case "hero-ouch":
-				return { ...base, transform: "translateX(10px) rotate(10deg)" };
-			default:
-				return { ...base, transform: "translateX(0) translateY(0)" };
-		}
-	};
-
-	// Enemy position based on animation
-	const enemyStyle = (): React.CSSProperties => {
-		const base: React.CSSProperties = {
-			position: "absolute",
-			top: "20%",
-			right: "20%",
-			fontSize: "4rem",
-			transition: "transform 0.15s ease-out, opacity 0.3s ease-out",
-			zIndex: 2,
-		};
-
-		switch (animState) {
-			case "enemy-attack":
-				return { ...base, transform: "translateX(-60px) translateY(20px)" };
-			case "enemy-hit":
-				return { ...base, transform: "translateX(20px) rotate(-8deg)" };
-			case "enemy-defeat":
-				return { ...base, transform: "scale(0.3) rotate(30deg)", opacity: 0 };
-			default:
-				return { ...base, transform: "translateX(0) translateY(0)" };
-		}
-	};
-
 	// Floating damage number
 	const [damageFloat, setDamageFloat] = useState<{ value: number; key: number } | null>(null);
 	const showDamage = (value: number) => {
@@ -159,79 +113,100 @@ export function BattleScene() {
 				}}
 			/>
 
-			{/* Comparison intent — above enemy head */}
-			{comparisonChallenge && (
-				<div
-					style={{
-						position: "absolute",
-						top: "calc(20% - 3.5rem)",
-						right: "12%",
-						width: 160,
-						textAlign: "center",
-						zIndex: 5,
-						padding: "4px 12px",
-						background: "rgba(0, 0, 0, 0.7)",
-						borderRadius: "8px",
-						fontSize: "1rem",
-						fontWeight: 700,
-						color: "var(--color-accent)",
-					}}
-				>
-					{comparisonChallenge.displayText}
-				</div>
-			)}
-
-			{/* Enemy */}
-			<div style={enemyStyle()}>{enemyEmoji}</div>
-
-			{/* Enemy HP under the emoji */}
+			{/* Enemy group — intent, emoji, HP bar, all center-aligned */}
 			<div
 				style={{
 					position: "absolute",
-					top: "calc(20% + 5rem)",
+					top: "15%",
 					right: "15%",
-					width: 120,
-					textAlign: "center",
-					zIndex: 3,
+					display: "flex",
+					flexDirection: "column",
+					alignItems: "center",
+					gap: 4,
+					zIndex: 2,
 				}}
 			>
-				<div
-					style={{
-						height: 8,
-						background: "var(--color-hp-bg)",
-						borderRadius: 4,
-						overflow: "hidden",
-						border: "1px solid rgba(255,255,255,0.1)",
-					}}
-				>
+				{/* Comparison intent */}
+				{comparisonChallenge && (
 					<div
 						style={{
-							width: `${enemyMaxHp > 0 ? (enemyHp / enemyMaxHp) * 100 : 0}%`,
-							height: "100%",
-							background: "var(--color-hp-bar)",
-							transition: "width 0.3s ease-out",
+							padding: "4px 12px",
+							background: "rgba(0, 0, 0, 0.7)",
+							borderRadius: "8px",
+							fontSize: "1rem",
+							fontWeight: 700,
+							color: "var(--color-accent)",
+							whiteSpace: "nowrap",
 						}}
-					/>
+					>
+						{comparisonChallenge.displayText}
+					</div>
+				)}
+
+				{/* Enemy emoji */}
+				<div style={{
+					fontSize: "4rem",
+					transition: "transform 0.15s ease-out, opacity 0.3s ease-out",
+					...(animState === "enemy-attack" ? { transform: "translateX(-60px) translateY(20px)" } :
+						animState === "enemy-hit" ? { transform: "translateX(20px) rotate(-8deg)" } :
+						animState === "enemy-defeat" ? { transform: "scale(0.3) rotate(30deg)", opacity: 0 } :
+						{}),
+				}}>
+					{enemyEmoji}
 				</div>
-				<div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginTop: 2 }}>
-					{enemyHp} / {enemyMaxHp}
+
+				{/* HP bar */}
+				<div style={{ width: 120 }}>
+					<div
+						style={{
+							height: 8,
+							background: "var(--color-hp-bg)",
+							borderRadius: 4,
+							overflow: "hidden",
+							border: "1px solid rgba(255,255,255,0.1)",
+						}}
+					>
+						<div
+							style={{
+								width: `${enemyMaxHp > 0 ? (enemyHp / enemyMaxHp) * 100 : 0}%`,
+								height: "100%",
+								background: "var(--color-hp-bar)",
+								transition: "width 0.3s ease-out",
+							}}
+						/>
+					</div>
+					<div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginTop: 2, textAlign: "center" }}>
+						{enemyHp} / {enemyMaxHp}
+					</div>
 				</div>
 			</div>
 
-			{/* Hero */}
-			<div style={heroStyle()}>{heroEmoji}</div>
-
-			{/* Hero label */}
+			{/* Hero group — emoji + name, center-aligned */}
 			<div
 				style={{
 					position: "absolute",
-					bottom: "calc(30% - 2rem)",
-					left: "18%",
-					fontSize: "0.75rem",
-					color: "var(--color-text-muted)",
+					bottom: "25%",
+					left: "15%",
+					display: "flex",
+					flexDirection: "column",
+					alignItems: "center",
+					gap: 4,
+					zIndex: 2,
 				}}
 			>
-				You
+				<div style={{
+					fontSize: "4rem",
+					transition: "transform 0.15s ease-out",
+					...(animState === "hero-attack" ? { transform: "translateX(80px) translateY(-20px)" } :
+						animState === "hero-dodge" ? { transform: "translateX(-30px) translateY(-15px)" } :
+						animState === "hero-ouch" ? { transform: "translateX(10px) rotate(10deg)" } :
+						{}),
+				}}>
+					{heroEmoji}
+				</div>
+				<div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)" }}>
+					You
+				</div>
 			</div>
 
 			{/* Damage float */}
