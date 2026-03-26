@@ -53,6 +53,8 @@ export function BattleOverlay() {
 	const hintTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const answerOverlayOpen = useGameStore((s) => s.answerOverlayOpen);
 	const currentProblem = useGameStore((s) => s.currentProblem);
+	const comparisonChallenge = useGameStore((s) => s.comparisonChallenge);
+	const lastComparisonRef = useRef<string>("");
 
 	// Narrate problem when overlay opens (centralized — not in AnswerOverlay)
 	useEffect(() => {
@@ -60,6 +62,19 @@ export function BattleOverlay() {
 			narration.play(problemClipPath(currentProblem)).catch(() => {});
 		}
 	}, [answerOverlayOpen, currentProblem, narration]);
+
+	// Narrate comparison challenge when it changes (single source of truth)
+	useEffect(() => {
+		if (!comparisonChallenge) return;
+		const key = `${comparisonChallenge.operator}-${comparisonChallenge.targetNumber}`;
+		if (lastComparisonRef.current === key) return;
+		lastComparisonRef.current = key;
+
+		const opKey = comparisonChallenge.operator === "greater" ? "bigger_than"
+			: comparisonChallenge.operator === "less" ? "smaller_than"
+			: "equal_to";
+		narration.play(`/audio/comparison/${opKey}_${comparisonChallenge.targetNumber}.mp3`).catch(() => {});
+	}, [comparisonChallenge, narration]);
 
 	// ─── Fill hand to HAND_SIZE ─────────────────────────
 	const fillHand = useCallback(() => {
@@ -115,12 +130,6 @@ export function BattleOverlay() {
 		const handAnswers = state.hand.map((c) => c.problem.correctAnswer);
 		const challenge = generateComparison(0, maxAnswer, handAnswers);
 		store.getState().setComparisonChallenge(challenge);
-
-		// Narrate the comparison challenge
-		const opKey = challenge.operator === "greater" ? "bigger_than"
-			: challenge.operator === "less" ? "smaller_than"
-			: "equal_to";
-		narration.play(`/audio/comparison/${opKey}_${challenge.targetNumber}.mp3`).catch(() => {});
 
 		// Schedule hints based on adaptive difficulty
 		const difficulty = computeDifficulty(state.comparisonMatchHistory);

@@ -155,15 +155,15 @@ export function TutorialFight() {
 				setPhaseLabel(null);
 			}
 
-			// Read problem aloud: "What is 4 + 4?"
-			await playClip(problemClipPath(problem));
-			await delay(300);
-
-			// Show viz and count — parent owns the state
+			// Show viz first so it's visible before audio starts
 			setVizState({ problem, count: 0, done: false });
 
-			// Wait a frame so the viz DOM is painted
-			await new Promise<void>((r) => requestAnimationFrame(() => r()));
+			// Wait for DOM to paint the viz element
+			await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+			await delay(200);
+
+			// NOW read problem aloud: "What is 4 + 4?"
+			await playClip(problemClipPath(problem));
 			await delay(300);
 
 			// Count with audio — each step: update count, play clip, pause
