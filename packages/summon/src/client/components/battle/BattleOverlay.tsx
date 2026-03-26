@@ -5,7 +5,7 @@
  * Adaptive hints (ADR-008): cards glow when they match the comparison.
  */
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { calculateStarAward } from "../../../engine/combat.js";
 import {
 	type ComparisonChallenge,
@@ -31,10 +31,8 @@ import { type AnswerResult, useGameStore } from "../../state/game-store.js";
 import { AnswerOverlay } from "./AnswerOverlay.js";
 import { triggerBattleAnim } from "./BattleScene.js";
 import { CardHand } from "./CardHand.js";
+import { type FeedbackItem, FeedbackToast, pickCorrectFeedback, pickWrongFeedback } from "./FeedbackToast.js";
 import { StarCounter } from "./StarCounter.js";
-
-const CORRECT_CLIPS = ["/audio/ui/correct.mp3", "/audio/ui/thats_right.mp3", "/audio/ui/you_got_it.mp3", "/audio/ui/nice_job.mp3"];
-const WRONG_CLIPS = ["/audio/ui/not_quite.mp3", "/audio/ui/try_again.mp3", "/audio/ui/almost.mp3"];
 
 /** Build the clip path for a problem's read-aloud. */
 function problemClipPath(problem: { operationType: string; operandA: number; operandB: number }): string {
@@ -51,6 +49,7 @@ export function BattleOverlay() {
 	const store = useGameStore;
 	const narration = useNarration();
 	const hintTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+	const [feedback, setFeedback] = useState<FeedbackItem | null>(null);
 	const answerOverlayOpen = useGameStore((s) => s.answerOverlayOpen);
 	const currentProblem = useGameStore((s) => s.currentProblem);
 	const comparisonChallenge = useGameStore((s) => s.comparisonChallenge);
@@ -220,12 +219,10 @@ export function BattleOverlay() {
 				showDamage?.(damage);
 			}
 
-			// Narrate feedback
-			if (isCorrect) {
-				narration.play(CORRECT_CLIPS[Math.floor(Math.random() * CORRECT_CLIPS.length)]).catch(() => {});
-			} else {
-				narration.play(WRONG_CLIPS[Math.floor(Math.random() * WRONG_CLIPS.length)]).catch(() => {});
-			}
+			// Show + narrate feedback
+			const fb = isCorrect ? pickCorrectFeedback() : pickWrongFeedback();
+			setFeedback(fb);
+			narration.play(fb.clipPath).catch(() => {});
 
 			// Play animations, then refill hand + new comparison
 			(async () => {
@@ -311,6 +308,7 @@ export function BattleOverlay() {
 			<StarCounter />
 			<CardHand hintedIndices={hintedCardIndices} />
 			<AnswerOverlay onSubmit={handleAnswerSubmit} />
+			<FeedbackToast feedback={feedback} onDone={() => setFeedback(null)} />
 
 			{DEMO_SKIP_FIGHT && (
 				<button

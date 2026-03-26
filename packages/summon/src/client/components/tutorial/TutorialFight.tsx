@@ -22,6 +22,7 @@ import { useGameStore } from "../../state/game-store.js";
 import { AnswerOverlay } from "../battle/AnswerOverlay.js";
 import { BattleScene, triggerBattleAnim } from "../battle/BattleScene.js";
 import { CardHand } from "../battle/CardHand.js";
+import { type FeedbackItem, FeedbackToast, pickCorrectFeedback, pickWrongFeedback } from "../battle/FeedbackToast.js";
 import { StarCounter } from "../battle/StarCounter.js";
 import { MathVisualization } from "./MathVisualization.js";
 
@@ -120,6 +121,7 @@ export function TutorialFight() {
 	}, [currentTier, tutorialDepth]);
 
 	const [phaseLabel, setPhaseLabel] = useState<string | null>(null);
+	const [feedback, setFeedback] = useState<FeedbackItem | null>(null);
 	const [vizState, setVizState] = useState<VizState | null>(null);
 	const [remodelProblem, setRemodelProblem] = useState<Problem | null>(null);
 	const [remodelViz, setRemodelViz] = useState<VizState | null>(null);
@@ -239,7 +241,10 @@ export function TutorialFight() {
 				setLeadRetries(0);
 
 				(async () => {
-					await playClip("/audio/ui/correct.mp3");
+					const fb = pickCorrectFeedback();
+					setFeedback(fb);
+					await playClip(fb.clipPath);
+					setFeedback(null);
 					await triggerBattleAnim("hero-attack");
 					await triggerBattleAnim("enemy-hit");
 
@@ -254,7 +259,10 @@ export function TutorialFight() {
 				})();
 			} else {
 				(async () => {
-					await playClip("/audio/ui/not_quite.mp3");
+					const fb = pickWrongFeedback();
+					setFeedback(fb);
+					await playClip(fb.clipPath);
+					setFeedback(null);
 					triggerBattleAnim("hero-ouch");
 					await delay(400);
 
@@ -302,7 +310,10 @@ export function TutorialFight() {
 				store.getState().applyTutorialDamage(tierConfig.damageOnCorrect);
 
 				(async () => {
-					await playClip("/audio/ui/correct.mp3");
+					const fb = pickCorrectFeedback();
+					setFeedback(fb);
+					await playClip(fb.clipPath);
+					setFeedback(null);
 					await triggerBattleAnim("hero-attack");
 					await triggerBattleAnim("enemy-hit");
 
@@ -323,7 +334,10 @@ export function TutorialFight() {
 				})();
 			} else {
 				(async () => {
-					await playClip("/audio/ui/not_quite.mp3");
+					const fb = pickWrongFeedback();
+					setFeedback(fb);
+					await playClip(fb.clipPath);
+					setFeedback(null);
 					triggerBattleAnim("hero-ouch");
 					await delay(400);
 
@@ -436,6 +450,7 @@ export function TutorialFight() {
 		<div style={{ position: "relative", width: "100%", height: "100%", overflow: "hidden" }}>
 			<BattleScene />
 			<StarCounter />
+			<FeedbackToast feedback={feedback} onDone={() => setFeedback(null)} />
 
 			{/* Phase label */}
 			{phaseLabel && (
