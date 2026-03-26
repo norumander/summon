@@ -38,7 +38,7 @@ declare global {
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string;
 
 export function LandingPage() {
-	const { login } = useAuth();
+	const { login, loginDemo } = useAuth();
 	const navigate = useNavigate();
 	const buttonRef = useRef<HTMLDivElement>(null);
 	const initializedRef = useRef(false);
@@ -138,6 +138,33 @@ export function LandingPage() {
 
 			{/* Google Sign-In button rendered by GIS SDK */}
 			<div ref={buttonRef} />
+
+			<button
+				type="button"
+				onClick={async () => {
+					try {
+						const result = await loginDemo();
+						if (result.is_new_user) {
+							navigate("/onboarding");
+						} else {
+							navigate("/home");
+						}
+					} catch (err) {
+						console.error("Demo sign-in failed:", err);
+					}
+				}}
+				style={{
+					padding: "10px 24px",
+					fontSize: "1rem",
+					borderRadius: "8px",
+					border: "1px solid var(--color-border, #444)",
+					background: "var(--color-surface, #1a1a1a)",
+					color: "var(--color-text, #fff)",
+					cursor: "pointer",
+				}}
+			>
+				Demo User
+			</button>
 
 			{!GOOGLE_CLIENT_ID && (
 				<p style={{ color: "var(--color-incorrect)", fontSize: "var(--font-size-small)" }}>

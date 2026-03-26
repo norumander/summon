@@ -115,6 +115,61 @@ export async function registerAuthRoutes(app: FastifyInstance): Promise<void> {
 	});
 
 	/**
+	 * POST /auth/demo
+	 * Creates or reuses a demo user and sets session cookies.
+	 * Only available in development mode.
+	 */
+	app.post("/auth/demo", async (_request, reply) => {
+		if (process.env.NODE_ENV === "production") {
+			return reply.code(404).send({ success: false, error: { code: "NOT_FOUND", message: "Not found" } });
+		}
+
+		const DEMO_EMAIL = "demo@summon.dev";
+		const DEMO_DISPLAY_NAME = "Demo Player";
+
+		// Find or create demo user
+		let user = await app.db.query.users.findFirst({
+			where: eq(users.email, DEMO_EMAIL),
+		});
+
+		let isNewUser = false;
+
+		if (!user) {
+			const [newUser] = await app.db
+				.insert(users)
+				.values({
+					displayName: DEMO_DISPLAY_NAME,
+					email: DEMO_EMAIL,
+				})
+				.returning();
+			user = newUser;
+			isNewUser = true;
+		} else {
+			await app.db.update(users).set({ lastActiveAt: new Date() }).where(eq(users.userId, user.userId));
+		}
+
+		const authUser: AuthUser = {
+			userId: user.userId,
+			email: user.email,
+			displayName: user.displayName,
+		};
+
+		setAuthCookies(reply, authUser);
+
+		return reply.send({
+			success: true,
+			user: {
+				user_id: user.userId,
+				display_name: user.displayName,
+				email: user.email,
+				avatar_index: user.avatarIndex,
+				grade_level: user.gradeLevel,
+			},
+			is_new_user: isNewUser,
+		});
+	});
+
+	/**
 	 * GET /auth/session
 	 * Returns current user profile if session is valid. 401 if not.
 	 */

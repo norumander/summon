@@ -39,6 +39,29 @@ export function useAuth() {
 		[setAuth],
 	);
 
+	const loginDemo = useCallback(async () => {
+		const response = await fetch(`${API_BASE}/auth/demo`, {
+			method: "POST",
+			credentials: "include",
+		});
+
+		if (!response.ok) {
+			throw new Error("Demo login failed");
+		}
+
+		const data = await response.json();
+		setAuth({
+			userId: data.user.user_id,
+			email: data.user.email,
+			displayName: data.user.display_name,
+			avatarIndex: data.user.avatar_index,
+			gradeLevel: data.user.grade_level,
+			isNewUser: data.is_new_user,
+		});
+
+		return data;
+	}, [setAuth]);
+
 	const logout = useCallback(async () => {
 		await fetch(`${API_BASE}/auth/logout`, {
 			method: "POST",
@@ -70,5 +93,5 @@ export function useAuth() {
 		}
 	}, [setAuth]);
 
-	return { isAuthenticated, isNewUser, login, logout, checkSession };
+	return { isAuthenticated, isNewUser, login, loginDemo, logout, checkSession };
 }
