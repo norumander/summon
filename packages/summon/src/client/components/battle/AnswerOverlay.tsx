@@ -15,6 +15,7 @@
 
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { TIER_CONFIGS, type Tier } from "../../../shared/index.js";
+import { getAudioManager } from "../../audio/audio-manager.js";
 import { useGameStore } from "../../state/game-store.js";
 
 interface AnswerOverlayProps {
@@ -78,6 +79,7 @@ export function AnswerOverlay({ onSubmit, scaffold }: AnswerOverlayProps) {
 			e?.preventDefault();
 			if (!currentProblem) return;
 
+			getAudioManager().stop();
 			if (timeoutRef.current) clearTimeout(timeoutRef.current);
 
 			const elapsed = Date.now() - startTimeRef.current;

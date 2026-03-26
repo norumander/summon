@@ -25,6 +25,7 @@ import {
 	TIER_CONFIGS,
 	type Tier,
 } from "../../../shared/index.js";
+import { getAudioManager } from "../../audio/audio-manager.js";
 import { useNarration } from "../../hooks/use-narration.js";
 import { type AnswerResult, useGameStore } from "../../state/game-store.js";
 import { AnswerOverlay } from "./AnswerOverlay.js";
@@ -149,6 +150,7 @@ export function BattleOverlay() {
 			_hadInputActivity: boolean,
 			_wasTimeout: boolean,
 		) => {
+			getAudioManager().stop();
 			const state = store.getState();
 			const problem = state.currentProblem;
 			if (!problem) return;
@@ -262,6 +264,7 @@ export function BattleOverlay() {
 	}, []);
 
 	const handleSkipFight = useCallback(() => {
+		getAudioManager().stop();
 		const state = store.getState();
 		// Award max stars for the skipped encounter (demo only)
 		const maxStarsPerFight = state.roomType === "MYSTERY" ? 10 : 5;
