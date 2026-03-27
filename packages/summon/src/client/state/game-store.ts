@@ -480,9 +480,17 @@ export const useGameStore = create<GameStoreState & GameStoreActions>((set) => (
 
 	seedPlacementMastery: (passedTiers) =>
 		set((state) => {
-			if (!state.progress) return {};
+			// Initialize progress if it doesn't exist yet (new user taking placement before first game)
+			const progress = state.progress ?? {
+				studentId: state.userId ?? "unknown",
+				tierMastery: {},
+				currentActiveTier: Tier.ADDITION_BASIC,
+				totalProblemsAttempted: 0,
+				totalSessions: 0,
+				updatedAt: new Date().toISOString(),
+			};
 
-			const newMastery = { ...state.progress.tierMastery };
+			const newMastery = { ...progress.tierMastery };
 			const syntheticWindow = Array(20).fill(true) as boolean[];
 
 			for (const tier of passedTiers) {
@@ -511,7 +519,7 @@ export const useGameStore = create<GameStoreState & GameStoreActions>((set) => (
 
 			return {
 				progress: {
-					...state.progress,
+					...progress,
 					tierMastery: newMastery,
 					currentActiveTier: nextTier,
 				},

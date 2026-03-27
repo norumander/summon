@@ -85,8 +85,7 @@ export function PlacementPage() {
 	// ─── Results screen ───
 	if (phase === "results") {
 		const results = getPlacementResults(testState);
-		const placedAscension =
-			results.passedTiers.length > 0 ? results.passedTiers.length + 1 : 1;
+		const allPassed = results.passedTiers.length === 6;
 
 		return (
 			<div
@@ -158,7 +157,9 @@ export function PlacementPage() {
 							textAlign: "center",
 						}}
 					>
-						You've unlocked up to Ascension {placedAscension}!
+						{allPassed
+							? "You've unlocked all ascensions!"
+							: `You've unlocked up to Ascension ${results.passedTiers.length + 1}!`}
 					</p>
 				)}
 
