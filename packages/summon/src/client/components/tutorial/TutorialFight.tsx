@@ -128,6 +128,7 @@ export function TutorialFight() {
 	}, [currentTier, tutorialDepth]);
 
 	const [phaseLabel, setPhaseLabel] = useState<string | null>(null);
+	const [showCardHint, setShowCardHint] = useState(false);
 	const [feedback, setFeedback] = useState<FeedbackItem | null>(null);
 	const [vizState, setVizState] = useState<VizState | null>(null);
 	const [remodelProblem, setRemodelProblem] = useState<Problem | null>(null);
@@ -246,10 +247,12 @@ export function TutorialFight() {
 
 		(async () => {
 			const clip = PHASE_CLIPS[tutorialPhase];
+			setShowCardHint(false);
 			setPhaseLabel(tutorialPhase === "lead" ? "Your Turn!" : "Now You!");
 			if (clip) await playClip(clip);
 			await delay(600);
 			setPhaseLabel(null);
+			setShowCardHint(true);
 		})();
 	}, [tutorialPhase]);
 
@@ -424,8 +427,13 @@ export function TutorialFight() {
 		store.getState().completeTutorial();
 	}, [store]);
 
-	// ─── Lead phase scaffold — counts up when card tapped ──
+	// ─── Hide card hint when a card is tapped ────────────
 	const answerOverlayOpen = useGameStore((s) => s.answerOverlayOpen);
+	useEffect(() => {
+		if (answerOverlayOpen) setShowCardHint(false);
+	}, [answerOverlayOpen]);
+
+	// ─── Lead phase scaffold — counts up when card tapped ──
 	const storeProblem = useGameStore((s) => s.currentProblem);
 	const [scaffoldViz, setScaffoldViz] = useState<VizState | null>(null);
 	const scaffoldCancelRef = useRef(false);
@@ -568,6 +576,24 @@ export function TutorialFight() {
 				</>
 			)}
 
+			{/* Bouncing arrow pointing at card hand */}
+			{showCardHint && !answerOverlayOpen && (
+				<div
+					style={{
+						position: "absolute",
+						bottom: 160,
+						left: "50%",
+						transform: "translateX(-50%)",
+						zIndex: 90,
+						pointerEvents: "none",
+						animation: "tutorialBounce 0.8s ease-in-out infinite",
+						fontSize: "2rem",
+					}}
+				>
+					👇
+				</div>
+			)}
+
 			{/* Re-model overlay (wrong answers in Lead/Test) */}
 			{remodelProblem && remodelViz && (
 				<div
@@ -624,8 +650,13 @@ export function TutorialFight() {
 					80% { opacity: 1; }
 					100% { opacity: 0; }
 				}
+				@keyframes tutorialBounce {
+					0%, 100% { transform: translateX(-50%) translateY(0); }
+					50% { transform: translateX(-50%) translateY(-12px); }
+				}
 				@media (prefers-reduced-motion: reduce) {
 					@keyframes tutorialLabelFade { 0%, 100% { opacity: 1; transform: translate(-50%, -50%); } }
+					@keyframes tutorialBounce { 0%, 100% { transform: translateX(-50%); } }
 				}
 			`}</style>
 		</div>
