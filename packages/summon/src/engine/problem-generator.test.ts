@@ -38,8 +38,6 @@ function createSnapshot(overrides: Partial<LearningStateSnapshot> = {}): Learnin
 		massedPracticeDrawCount: 0,
 		recentDrawCount: 0,
 		recentAnswers: [],
-		enemyShapePattern: null,
-		matchedShapes: [],
 		...overrides,
 	};
 }

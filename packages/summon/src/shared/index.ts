@@ -5,7 +5,6 @@ export {
 	OperationType,
 	ProviderName,
 	RoomType,
-	ShapeType,
 	SyncStatus,
 	Tier,
 } from "./enums.js";

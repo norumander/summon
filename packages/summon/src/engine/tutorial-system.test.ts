@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TIER_CONFIGS, Tier } from "../shared/index.js";
+import { Tier } from "../shared/index.js";
 import {
 	computeTutorialDepth,
 	generateTutorialProblems,
@@ -72,10 +72,11 @@ describe("getTutorialConfig", () => {
 		expect(c.testCount).toBe(2);
 	});
 
-	it("HP = total problems * damageOnCorrect", () => {
+	it("enemyHearts = total problems * FULL_HEART", () => {
 		const c = getTutorialConfig("learning", Tier.ADDITION_BASIC);
 		const total = c.modelCount + c.leadCount + c.testCount;
-		expect(c.enemyHp).toBe(total * TIER_CONFIGS[Tier.ADDITION_BASIC].damageOnCorrect);
+		// FULL_HEART = 2 half-heart units per problem
+		expect(c.enemyHearts).toBe(total * 2);
 	});
 
 	it("star-count for addition tiers", () => {

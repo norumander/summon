@@ -11,6 +11,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { FULL_HEART } from "../../../engine/combat.js";
 import { type VizType, generateTutorialProblems } from "../../../engine/tutorial-system.js";
 import { DEMO_SKIP_FIGHT } from "../../../shared/feature-flags.js";
 import type { Problem } from "../../../shared/index.js";
@@ -106,7 +107,6 @@ export function TutorialFight() {
 	const tutorialProblemIndex = useGameStore((s) => s.tutorialProblemIndex);
 	const currentTier = useGameStore((s) => s.currentTier);
 
-	const tierConfig = TIER_CONFIGS[currentTier as Tier];
 	const vizType = useGameStore((s) => {
 		const cfg = TIER_CONFIGS[s.currentTier as Tier];
 		if (s.currentTier === 6) return "star-count";
@@ -203,7 +203,7 @@ export function TutorialFight() {
 			setVizState(null);
 
 			// Deal damage + animate
-			store.getState().applyTutorialDamage(tierConfig.damageOnCorrect);
+			store.getState().applyTutorialDamage(FULL_HEART);
 			await triggerBattleAnim("hero-attack");
 			await triggerBattleAnim("enemy-hit");
 			await delay(600);
@@ -218,7 +218,7 @@ export function TutorialFight() {
 		problemOffset.current += problemsInPhase;
 		runningRef.current = false;
 		store.getState().advanceTutorialPhase();
-	}, [store, tierConfig.damageOnCorrect, totalProblems, tutorialDepth]);
+	}, [store, totalProblems, tutorialDepth]);
 
 	// ─── Kick off model phase ─────────────────────────────
 	useEffect(() => {
@@ -256,7 +256,7 @@ export function TutorialFight() {
 			setRemodelViz(null);
 
 			if (isCorrect) {
-				store.getState().applyTutorialDamage(tierConfig.damageOnCorrect);
+				store.getState().applyTutorialDamage(FULL_HEART);
 				setLeadRetries(0);
 
 				(async () => {
@@ -312,7 +312,7 @@ export function TutorialFight() {
 				})();
 			}
 		},
-		[currentProblem, store, tierConfig.damageOnCorrect, leadRetries],
+		[currentProblem, store, leadRetries],
 	);
 
 	// ─── Test answer handler ──────────────────────────────
@@ -328,7 +328,7 @@ export function TutorialFight() {
 			setRemodelViz(null);
 
 			if (isCorrect) {
-				store.getState().applyTutorialDamage(tierConfig.damageOnCorrect);
+				store.getState().applyTutorialDamage(FULL_HEART);
 
 				(async () => {
 					const fb = pickCorrectFeedback();
@@ -339,7 +339,7 @@ export function TutorialFight() {
 					await triggerBattleAnim("enemy-hit");
 
 					const state = store.getState();
-					if (state.tutorialEnemyHp <= 0) {
+					if (state.tutorialEnemyHearts <= 0) {
 						await triggerBattleAnim("enemy-defeat");
 						await playClip("/audio/ui/enemy_defeated.mp3");
 						store.getState().completeTutorial();
@@ -382,7 +382,7 @@ export function TutorialFight() {
 				})();
 			}
 		},
-		[currentProblem, store, tierConfig.damageOnCorrect],
+		[currentProblem, store],
 	);
 
 	// ─── Build card hand for Lead/Test phases ─────────────
@@ -392,13 +392,12 @@ export function TutorialFight() {
 		const remaining = totalProblems.slice(startIdx, startIdx + HAND_SIZE);
 		return remaining.map((p) => ({
 			problem: p,
-			shape: tierConfig.shape,
 			cost: CARD_COST,
 			ecStep: ECStep.NONE,
 			isErrorCorrection: false,
 			isMassedPractice: false,
 		}));
-	}, [tutorialPhase, tutorialProblemIndex, totalProblems, tierConfig.shape]);
+	}, [tutorialPhase, tutorialProblemIndex, totalProblems]);
 
 	useEffect(() => {
 		if (tutorialPhase === "lead" || tutorialPhase === "test") {

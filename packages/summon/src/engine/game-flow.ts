@@ -15,7 +15,6 @@ import {
 	HAND_SIZE,
 	type Problem,
 	type RoomType,
-	TIER_CONFIGS,
 	type Tier,
 } from "../shared/index.js";
 import { calculateDamage, calculateStarAward } from "./combat.js";
@@ -51,7 +50,7 @@ export function processCardPlay(params: {
 	isErrorCorrection: boolean;
 	intentMatched: boolean;
 	ecState: ErrorCorrectionState;
-	enemyHp: number;
+	enemyHearts: number;
 }): CardPlayResult {
 	const {
 		problem,
@@ -62,16 +61,14 @@ export function processCardPlay(params: {
 		studentId,
 		sessionId,
 		roomType,
-		tier,
 		isErrorCorrection,
 		intentMatched,
 		ecState,
-		enemyHp,
+		enemyHearts,
 	} = params;
 
 	const isCorrect = submittedAnswer === problem.correctAnswer;
 	const wasFirstAttempt = !isErrorCorrection;
-	const tierConfig = TIER_CONFIGS[tier];
 
 	const damage = calculateDamage({
 		isCorrect,
@@ -126,7 +123,7 @@ export function processCardPlay(params: {
 		wasFirstAttempt,
 		damage,
 		starsAwarded,
-		enemyDefeated: enemyHp - damage <= 0,
+		enemyDefeated: enemyHearts - damage <= 0,
 		errorType,
 		answerLogEntry,
 	};

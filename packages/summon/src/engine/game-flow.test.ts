@@ -34,7 +34,7 @@ describe("processCardPlay", () => {
 		isErrorCorrection: false,
 		intentMatched: false,
 		ecState: initErrorCorrection(),
-		enemyHp: 15,
+		enemyHearts: 15,
 	};
 
 	it("processes a correct answer", () => {
@@ -103,7 +103,7 @@ describe("processCardPlay", () => {
 		const result = processCardPlay({
 			...baseParams,
 			intentMatched: true,
-			enemyHp: 2,
+			enemyHearts: 2,
 			problem: makeProblem(),
 			submittedAnswer: 8,
 			responseTimeMs: 2000,

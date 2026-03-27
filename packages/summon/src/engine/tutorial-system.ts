@@ -2,7 +2,7 @@
  * Tutorial System Engine
  *
  * Computes tutorial depth from accuracy window, generates tutorial config
- * (problem counts per phase, enemy HP), and produces tutorial problems.
+ * (problem counts per phase, enemy hearts), and produces tutorial problems.
  *
  * DI-1 exception: The Model phase auto-plays cards without student input.
  * This is a controlled exception implementing DI's own "Model" instructional
@@ -17,6 +17,7 @@ import {
 	TIER_CONFIGS,
 	Tier,
 } from "../shared/index.js";
+import { FULL_HEART } from "./combat.js";
 import { generateProblem } from "./problem-generator.js";
 
 // ─── Tutorial Depth ─────────────────────────────────────
@@ -53,7 +54,8 @@ export interface TutorialConfig {
 	modelCount: number;
 	leadCount: number;
 	testCount: number;
-	enemyHp: number;
+	/** Enemy hearts in half-heart units (2 per problem in the tutorial). */
+	enemyHearts: number;
 	vizType: VizType;
 	tier: Tier;
 }
@@ -78,7 +80,7 @@ const TIER_VIZ: Record<Tier, VizType> = {
 
 /**
  * Generate a tutorial config for a given depth and tier.
- * Includes problem counts per phase, enemy HP, and visualization type.
+ * Includes problem counts per phase, enemy hearts, and visualization type.
  */
 export function getTutorialConfig(depth: TutorialDepth, tier: Tier): TutorialConfig {
 	const params = DEPTH_PARAMS[depth];
@@ -91,7 +93,7 @@ export function getTutorialConfig(depth: TutorialDepth, tier: Tier): TutorialCon
 		modelCount: params.model,
 		leadCount: params.lead,
 		testCount: params.test,
-		enemyHp: total * TIER_CONFIGS[tier].damageOnCorrect,
+		enemyHearts: total * FULL_HEART,
 	};
 }
 
@@ -148,8 +150,6 @@ export function generateTutorialProblems(tier: Tier, count: number): Problem[] {
 			massedPracticeDrawCount: 0,
 			recentDrawCount: 0,
 			recentAnswers: [],
-			enemyShapePattern: null,
-			matchedShapes: [],
 		};
 
 		const problem = generateProblem(snapshot);

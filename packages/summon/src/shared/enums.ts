@@ -56,14 +56,6 @@ export enum AnswerPosition {
 	RIGHT = "RIGHT",
 }
 
-/** Card shape types for the shape matching system (legacy — being removed). */
-export enum ShapeType {
-	TRIANGLE_RIGHT = "TRIANGLE_RIGHT",
-	SPLIT_CIRCLE = "SPLIT_CIRCLE",
-	TRIANGLE_LEFT = "TRIANGLE_LEFT",
-	DOUBLE_TRIANGLE = "DOUBLE_TRIANGLE",
-}
-
 /** Identity provider types. V1: Google only. */
 export enum ProviderName {
 	GOOGLE = "GOOGLE",

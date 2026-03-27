@@ -56,7 +56,6 @@ export function BattlePage() {
 	const ascension = getAscension(selectedAscensionId);
 	const currentMap = ascension?.maps[currentMapIndex];
 	const currentTier = (currentMap?.tier ?? Tier.ADDITION_BASIC) as Tier;
-	const hpScale = currentMap?.hpScale ?? 1;
 	const tierBg = TIER_BACKGROUNDS[currentTier] ?? TIER_BACKGROUNDS[1];
 	const mapName = currentMap?.name ?? "Unknown";
 
@@ -74,7 +73,7 @@ export function BattlePage() {
 	useEffect(() => {
 		if (!session && progress && ascension) {
 			const seed = `${ascension.id}-${currentMapIndex}-${crypto.randomUUID()}`;
-			const map = generateRunMap(seed, currentTier, hpScale);
+			const map = generateRunMap(seed, currentTier);
 			const tierConfig = TIER_CONFIGS[currentTier];
 
 			useGameStore.getState().startSession(
@@ -104,7 +103,7 @@ export function BattlePage() {
 			const tutConfig = getTutorialConfig(depth, currentTier);
 			useGameStore.getState().startTutorial(tutConfig);
 		}
-	}, [session, currentTier, hpScale, currentMapIndex, progress, ascension]);
+	}, [session, currentTier, currentMapIndex, progress, ascension]);
 
 	const handleSelectNode = useCallback(
 		(nodeId: number) => {

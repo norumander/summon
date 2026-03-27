@@ -6,7 +6,6 @@ import {
 	OperationType,
 	type Problem,
 	type SRSEntry,
-	ShapeType,
 	type StudentProgressState,
 	Tier,
 } from "../shared/index.js";
@@ -84,8 +83,6 @@ function defaultSnapshot(overrides: Partial<LearningStateSnapshot> = {}): Learni
 		massedPracticeDrawCount: 0,
 		recentDrawCount: 0,
 		recentAnswers: [],
-		enemyShapePattern: null,
-		matchedShapes: [],
 		...overrides,
 	};
 }
@@ -99,8 +96,6 @@ function defaultContext(overrides: Partial<DrawContext> = {}): DrawContext {
 		massedPracticeRemaining: 0,
 		massedPracticeDrawCount: 0,
 		recentDrawCount: 0,
-		enemyShapePattern: null,
-		matchedShapes: [],
 		snapshot: defaultSnapshot(),
 		...overrides,
 	};
@@ -220,57 +215,6 @@ describe("drawCard", () => {
 			const result = drawCard(ctx);
 
 			expect(result.source).toBe("standard");
-			expect(result.problem).toBeDefined();
-		});
-	});
-
-	describe("priority 0: shape satisfaction (dormant Tiers 1-2)", () => {
-		it("attempts shape matching when enemy pattern exists", () => {
-			const progress: StudentProgressState = {
-				...defaultProgress(),
-				currentActiveTier: Tier.MISSING_ADDEND,
-				tierMastery: {
-					[Tier.ADDITION_BASIC]: {
-						accuracyWindow: Array(20).fill(true),
-						isMastered: true,
-						masteredAt: new Date().toISOString(),
-						regressionFlag: false,
-					},
-					[Tier.ADDITION_ADVANCED]: {
-						accuracyWindow: Array(20).fill(true),
-						isMastered: true,
-						masteredAt: new Date().toISOString(),
-						regressionFlag: false,
-					},
-					[Tier.MISSING_ADDEND]: {
-						accuracyWindow: [],
-						isMastered: false,
-						masteredAt: null,
-						regressionFlag: false,
-					},
-				},
-			};
-			const snapshot = defaultSnapshot({
-				progress,
-				enemyShapePattern: [
-					ShapeType.SPLIT_CIRCLE,
-					ShapeType.TRIANGLE_RIGHT,
-					ShapeType.SPLIT_CIRCLE,
-				],
-				matchedShapes: [],
-			});
-			const ctx = defaultContext({
-				enemyShapePattern: [
-					ShapeType.SPLIT_CIRCLE,
-					ShapeType.TRIANGLE_RIGHT,
-					ShapeType.SPLIT_CIRCLE,
-				],
-				matchedShapes: [],
-				snapshot,
-			});
-			const result = drawCard(ctx);
-
-			// Should produce a valid card — shape satisfaction is best-effort
 			expect(result.problem).toBeDefined();
 		});
 	});

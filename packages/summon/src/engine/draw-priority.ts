@@ -3,11 +3,10 @@
  *
  * Determines which card to draw when filling hand slots.
  * Priority order (highest first):
- *   0. Shape satisfaction (Tiers 1–2 dormant, best-effort)
  *   1. Error correction queue
  *   2. High-mistake problems (>2 errors in last 50, recency-weighted)
  *   3. Distributed practice / SRS dues
- *   4. Massed practice with draw floor (≥2 of every 5 draws)
+ *   4. Massed practice with draw floor (>=2 of every 5 draws)
  *   5. Current tier standard
  *
  * EC items are deferred by at most 1 draw event when massed practice floor forces.
@@ -17,7 +16,6 @@ import {
 	type LearningStateSnapshot,
 	MASSED_PRACTICE_DRAW_FLOOR,
 	type Problem,
-	type ShapeType,
 } from "../shared/index.js";
 import type { ErrorCorrectionEntry } from "./error-correction.js";
 import { generateProblem } from "./problem-generator.js";
@@ -28,8 +26,7 @@ export type DrawSource =
 	| "high_mistake"
 	| "distributed_practice"
 	| "massed_practice"
-	| "standard"
-	| "shape_satisfaction";
+	| "standard";
 
 /** Result of a draw operation. */
 export interface DrawResult {
@@ -55,10 +52,6 @@ export interface DrawContext {
 	massedPracticeDrawCount: number;
 	/** Total draws in the current 5-draw window */
 	recentDrawCount: number;
-	/** Enemy shape pattern (null if dormant / Tiers 1–2) */
-	enemyShapePattern: ShapeType[] | null;
-	/** Shapes already matched this turn */
-	matchedShapes: ShapeType[];
 	/** Full learning state snapshot (for standard generation fallback) */
 	snapshot: LearningStateSnapshot;
 }

@@ -11,8 +11,8 @@ interface EndTurnButtonProps {
 
 export function EndTurnButton({ onEndTurn }: EndTurnButtonProps) {
 	const answerOverlayOpen = useGameStore((s) => s.answerOverlayOpen);
-	const enemyHp = useGameStore((s) => s.enemyHp);
-	const disabled = answerOverlayOpen || enemyHp <= 0;
+	const enemyHearts = useGameStore((s) => s.enemyHearts);
+	const disabled = answerOverlayOpen || enemyHearts <= 0;
 
 	return (
 		<button
