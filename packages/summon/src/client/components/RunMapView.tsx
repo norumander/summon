@@ -6,6 +6,7 @@
 import type { MapNode, RunMap } from "../../shared/index.js";
 
 const NODE_ICONS: Record<string, string> = {
+	tutorial: "🎯",
 	fight: "⚔️",
 	mystery: "❓",
 	boss: "👑",
@@ -21,12 +22,13 @@ export function RunMapView({ runMap, onSelectNode }: RunMapViewProps) {
 	const currentNode = nodes.find((n) => n.id === currentNodeId);
 	const availableNodes = currentNode?.nextNodes ?? [];
 
-	// Layout rows bottom-to-top: [boss], [branch2], [reconverge], [branch1], [start]
+	// Layout rows bottom-to-top: [boss], [branch2], [reconverge], [branch1], [start], [tutorial]
 	const rows: MapNode[][] = [
-		[nodes[6]],
-		[nodes[4], nodes[5]],
-		[nodes[3]],
-		[nodes[1], nodes[2]],
+		[nodes[7]],
+		[nodes[5], nodes[6]],
+		[nodes[4]],
+		[nodes[2], nodes[3]],
+		[nodes[1]],
 		[nodes[0]],
 	];
 
@@ -52,7 +54,8 @@ export function RunMapView({ runMap, onSelectNode }: RunMapViewProps) {
 				>
 					{row.map((node) => {
 						if (!node) return null;
-						const isAvailable = availableNodes.includes(node.id);
+						const isTutorial = node.type === "tutorial";
+						const isAvailable = !isTutorial && availableNodes.includes(node.id);
 						const isCompleted = node.completed;
 
 						return (

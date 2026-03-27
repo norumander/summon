@@ -454,11 +454,25 @@ export const useGameStore = create<GameStoreState & GameStoreActions>((set) => (
 		}),
 
 	completeTutorial: () =>
-		set({
-			tutorialPhase: "complete" as const,
-			runPhase: "map" as const,
-			inTutorialLead: false,
-			lastEncounterStats: null,
+		set((state) => {
+			// Mark tutorial node (id 0) as completed on the map
+			const updatedMap = state.runMap
+				? {
+						...state.runMap,
+						nodes: state.runMap.nodes.map((n) =>
+							n.type === "tutorial" ? { ...n, completed: true } : n,
+						),
+						currentNodeId: 0,
+					}
+				: state.runMap;
+
+			return {
+				tutorialPhase: "complete" as const,
+				runPhase: "map" as const,
+				inTutorialLead: false,
+				lastEncounterStats: null,
+				runMap: updatedMap,
+			};
 		}),
 
 	applyTutorialDamage: (damage) =>

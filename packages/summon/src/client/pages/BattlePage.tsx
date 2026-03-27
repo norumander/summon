@@ -109,7 +109,7 @@ export function BattlePage() {
 		(nodeId: number) => {
 			if (!runMap) return;
 			const node = runMap.nodes.find((n) => n.id === nodeId);
-			if (!node) return;
+			if (!node || node.type === "tutorial") return; // Tutorial auto-completes, not selectable
 			useGameStore.getState().advanceToNode(nodeId);
 			useGameStore.getState().startEncounter(node, currentTier);
 		},

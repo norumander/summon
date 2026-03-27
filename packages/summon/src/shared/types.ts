@@ -169,7 +169,7 @@ export interface LearningStateSnapshot {
 /** A node on the run map. */
 export interface MapNode {
 	id: number;
-	type: "fight" | "mystery" | "boss";
+	type: "fight" | "mystery" | "boss" | "tutorial";
 	enemyHp: number;
 	/** Shape pattern for this encounter (null for Tiers 1–2) */
 	shapePattern: ShapeType[] | null;

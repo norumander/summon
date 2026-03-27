@@ -3,13 +3,14 @@ import { MYSTERY_ROOM_HP_MULTIPLIER, Tier } from "../shared/index.js";
 import { generateRunMap } from "./run-map.js";
 
 describe("generateRunMap", () => {
-	it("generates a 7-node branching map", () => {
+	it("generates an 8-node branching map (tutorial + 7 combat)", () => {
 		const map = generateRunMap("seed-1", Tier.ADDITION_BASIC);
-		expect(map.nodes).toHaveLength(7);
+		expect(map.nodes).toHaveLength(8);
 	});
 
-	it("has 4 fights, 2 mysteries, 1 boss", () => {
+	it("has 1 tutorial, 4 fights, 2 mysteries, 1 boss", () => {
 		const map = generateRunMap("seed-1", Tier.ADDITION_BASIC);
+		expect(map.nodes.filter((n) => n.type === "tutorial")).toHaveLength(1);
 		expect(map.nodes.filter((n) => n.type === "fight")).toHaveLength(4);
 		expect(map.nodes.filter((n) => n.type === "mystery")).toHaveLength(2);
 		expect(map.nodes.filter((n) => n.type === "boss")).toHaveLength(1);
@@ -17,13 +18,15 @@ describe("generateRunMap", () => {
 
 	it("has correct branching structure", () => {
 		const map = generateRunMap("seed-1", Tier.ADDITION_BASIC);
-		expect(map.nodes[0].nextNodes).toEqual([1, 2]);
-		expect(map.nodes[1].nextNodes).toEqual([3]);
-		expect(map.nodes[2].nextNodes).toEqual([3]);
-		expect(map.nodes[3].nextNodes).toEqual([4, 5]);
-		expect(map.nodes[4].nextNodes).toEqual([6]);
-		expect(map.nodes[5].nextNodes).toEqual([6]);
-		expect(map.nodes[6].nextNodes).toEqual([]);
+		expect(map.nodes[0].type).toBe("tutorial");
+		expect(map.nodes[0].nextNodes).toEqual([1]);
+		expect(map.nodes[1].nextNodes).toEqual([2, 3]);
+		expect(map.nodes[2].nextNodes).toEqual([4]);
+		expect(map.nodes[3].nextNodes).toEqual([4]);
+		expect(map.nodes[4].nextNodes).toEqual([5, 6]);
+		expect(map.nodes[5].nextNodes).toEqual([7]);
+		expect(map.nodes[6].nextNodes).toEqual([7]);
+		expect(map.nodes[7].nextNodes).toEqual([]);
 	});
 
 	it("is deterministic (same seed = same map)", () => {
@@ -38,9 +41,10 @@ describe("generateRunMap", () => {
 	it("different seeds produce different maps", () => {
 		const map1 = generateRunMap("seed-a", Tier.ADDITION_BASIC);
 		const map2 = generateRunMap("seed-b", Tier.ADDITION_BASIC);
-		const hp1 = map1.nodes.map((n) => n.enemyHp);
-		const hp2 = map2.nodes.map((n) => n.enemyHp);
-		expect(hp1.every((hp, i) => hp === hp2[i])).toBe(false);
+		// Compare fight nodes only (tutorial has 0 HP, boss might match)
+		const fights1 = map1.nodes.filter((n) => n.type === "fight").map((n) => n.enemyHp);
+		const fights2 = map2.nodes.filter((n) => n.type === "fight").map((n) => n.enemyHp);
+		expect(fights1.every((hp, i) => hp === fights2[i])).toBe(false);
 	});
 
 	it("mystery rooms have ~1.4x HP", () => {
@@ -61,11 +65,14 @@ describe("generateRunMap", () => {
 		expect(boss!.enemyHp).toBeGreaterThan(maxFight);
 	});
 
-	it("hpScale multiplies all enemy HP", () => {
+	it("hpScale multiplies all combat node HP", () => {
 		const base = generateRunMap("seed-scale", Tier.ADDITION_BASIC, 1);
 		const scaled = generateRunMap("seed-scale", Tier.ADDITION_BASIC, 1.5);
-		for (let i = 0; i < base.nodes.length; i++) {
-			expect(scaled.nodes[i].enemyHp).toBeGreaterThan(base.nodes[i].enemyHp);
+		// Compare only combat nodes (skip tutorial which has 0 HP)
+		const combatBase = base.nodes.filter((n) => n.type !== "tutorial");
+		const combatScaled = scaled.nodes.filter((n) => n.type !== "tutorial");
+		for (let i = 0; i < combatBase.length; i++) {
+			expect(combatScaled[i].enemyHp).toBeGreaterThan(combatBase[i].enemyHp);
 		}
 	});
 
@@ -77,5 +84,12 @@ describe("generateRunMap", () => {
 		for (const n of generateRunMap("s", Tier.ADDITION_BASIC).nodes) {
 			expect(n.completed).toBe(false);
 		}
+	});
+
+	it("tutorial node has 0 HP", () => {
+		const map = generateRunMap("s", Tier.ADDITION_BASIC);
+		const tutorial = map.nodes.find((n) => n.type === "tutorial");
+		expect(tutorial).toBeDefined();
+		expect(tutorial!.enemyHp).toBe(0);
 	});
 });

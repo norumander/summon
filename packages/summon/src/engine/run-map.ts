@@ -57,69 +57,79 @@ export function generateRunMap(seed: string, tier: Tier, hpScale = 1): RunMap {
 
 	const nodes: MapNode[] = [];
 
-	// Node 0: opening fight
+	// Node 0: tutorial (auto-launches, shown on map after completion)
 	nodes.push({
 		id: 0,
-		type: "fight",
-		enemyHp: scale(seededRandInt(rng, standardMinHp, standardMaxHp)),
+		type: "tutorial",
+		enemyHp: 0, // Tutorial manages its own HP
 		shapePattern: null,
-		nextNodes: [1, 2],
+		nextNodes: [1],
 		completed: false,
 	});
 
-	// Branch 1: fight (left) and mystery (right)
+	// Node 1: opening fight
 	nodes.push({
 		id: 1,
 		type: "fight",
 		enemyHp: scale(seededRandInt(rng, standardMinHp, standardMaxHp)),
 		shapePattern: null,
-		nextNodes: [3],
+		nextNodes: [2, 3],
+		completed: false,
+	});
+
+	// Branch 1: fight (left) and mystery (right)
+	nodes.push({
+		id: 2,
+		type: "fight",
+		enemyHp: scale(seededRandInt(rng, standardMinHp, standardMaxHp)),
+		shapePattern: null,
+		nextNodes: [4],
 		completed: false,
 	});
 
 	const mystery1BaseHp = seededRandInt(rng, standardMinHp, standardMaxHp);
 	nodes.push({
-		id: 2,
+		id: 3,
 		type: "mystery",
 		enemyHp: scale(Math.round(mystery1BaseHp * MYSTERY_ROOM_HP_MULTIPLIER)),
 		shapePattern: null,
-		nextNodes: [3],
+		nextNodes: [4],
 		completed: false,
 	});
 
-	// Node 3: reconverge fight
-	nodes.push({
-		id: 3,
-		type: "fight",
-		enemyHp: scale(seededRandInt(rng, standardMinHp, standardMaxHp)),
-		shapePattern: null,
-		nextNodes: [4, 5],
-		completed: false,
-	});
-
-	// Branch 2: fight (left) and mystery (right)
+	// Node 4: reconverge fight
 	nodes.push({
 		id: 4,
 		type: "fight",
 		enemyHp: scale(seededRandInt(rng, standardMinHp, standardMaxHp)),
 		shapePattern: null,
-		nextNodes: [6],
+		nextNodes: [5, 6],
+		completed: false,
+	});
+
+	// Branch 2: fight (left) and mystery (right)
+	nodes.push({
+		id: 5,
+		type: "fight",
+		enemyHp: scale(seededRandInt(rng, standardMinHp, standardMaxHp)),
+		shapePattern: null,
+		nextNodes: [7],
 		completed: false,
 	});
 
 	const mystery2BaseHp = seededRandInt(rng, standardMinHp, standardMaxHp);
 	nodes.push({
-		id: 5,
+		id: 6,
 		type: "mystery",
 		enemyHp: scale(Math.round(mystery2BaseHp * MYSTERY_ROOM_HP_MULTIPLIER)),
 		shapePattern: null,
-		nextNodes: [6],
+		nextNodes: [7],
 		completed: false,
 	});
 
-	// Node 6: boss
+	// Node 7: boss
 	nodes.push({
-		id: 6,
+		id: 7,
 		type: "boss",
 		enemyHp: scale(seededRandInt(rng, bossMinHp, bossMaxHp)),
 		shapePattern: null,
