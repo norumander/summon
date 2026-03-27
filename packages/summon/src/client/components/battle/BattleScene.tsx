@@ -120,7 +120,7 @@ export function BattleScene() {
 	];
 	const groundIndex = ((selectedAscensionId - 1) * 3 + currentMapIndex + currentNodeId) % GROUND_TILES.length;
 	const groundSrc = `/sprites/backgrounds/${GROUND_TILES[groundIndex]}.png`;
-	const backdropSrc = `/sprites/backgrounds/backdrop-${GROUND_TILES[groundIndex]}.jpg`;
+	const backdropSrc = `/sprites/backgrounds/backdrop-${GROUND_TILES[groundIndex]}.png`;
 
 	return (
 		<div
