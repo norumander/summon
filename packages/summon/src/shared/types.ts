@@ -4,7 +4,6 @@ import type {
 	ErrorType,
 	OperationType,
 	RoomType,
-	ShapeType,
 	Tier,
 } from "./enums.js";
 
@@ -32,8 +31,6 @@ export interface Problem {
 export interface Card {
 	/** The problem attached to this card */
 	problem: Problem;
-	/** Shape type for shape matching */
-	shape: ShapeType;
 	/** Energy cost to play (always 1 in V1) */
 	cost: number;
 	/** Current error correction step */
@@ -160,19 +157,14 @@ export interface LearningStateSnapshot {
 	recentDrawCount: number;
 	/** Recent answer history for high-mistake detection */
 	recentAnswers: AnswerLogEntry[];
-	/** Enemy shape pattern for shape satisfaction (null if dormant) */
-	enemyShapePattern: ShapeType[] | null;
-	/** Shapes already matched this turn */
-	matchedShapes: ShapeType[];
 }
 
 /** A node on the run map. */
 export interface MapNode {
 	id: number;
 	type: "fight" | "mystery" | "boss" | "tutorial";
-	enemyHp: number;
-	/** Shape pattern for this encounter (null for Tiers 1–2) */
-	shapePattern: ShapeType[] | null;
+	/** Enemy hearts in half-heart units (e.g., 6 = 3 hearts) */
+	enemyHearts: number;
 	/** Connected node IDs (for branching) */
 	nextNodes: number[];
 	/** Whether the player has completed this node */
