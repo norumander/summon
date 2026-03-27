@@ -14,12 +14,7 @@
  * Stored as half-heart units (fight=6, mystery=8, boss=10).
  */
 
-import {
-	ENEMY_HEARTS,
-	type MapNode,
-	type RunMap,
-	type Tier,
-} from "../shared/index.js";
+import { ENEMY_HEARTS, type MapNode, type RunMap, type Tier } from "../shared/index.js";
 
 /**
  * Generate a single 7-node branching map.
@@ -27,7 +22,7 @@ import {
  * @param seed - Deterministic seed (retained for future map variation)
  * @param tier - Tier for the encounter (used by callers, not for HP)
  */
-export function generateRunMap(seed: string, tier: Tier): RunMap {
+export function generateRunMap(seed: string, _tier: Tier): RunMap {
 	const fightHearts = ENEMY_HEARTS.fight * 2;
 	const mysteryHearts = ENEMY_HEARTS.mystery * 2;
 	const bossHearts = ENEMY_HEARTS.boss * 2;

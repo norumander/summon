@@ -1,11 +1,4 @@
-import type {
-	AnswerPosition,
-	ECStep,
-	ErrorType,
-	OperationType,
-	RoomType,
-	Tier,
-} from "./enums.js";
+import type { AnswerPosition, ECStep, ErrorType, OperationType, RoomType, Tier } from "./enums.js";
 
 /** A math problem attached to a card. */
 export interface Problem {
