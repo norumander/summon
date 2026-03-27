@@ -118,7 +118,7 @@ export function BattleScene() {
 		"sand", "volcanic", "pond", "forest", "beach",
 		"cloud", "runes", "gears", "mushroom", "void",
 	];
-	const groundIndex = ((selectedAscensionId - 1) * 3 + currentMapIndex) % GROUND_TILES.length;
+	const groundIndex = ((selectedAscensionId - 1) * 3 + currentMapIndex + currentNodeId) % GROUND_TILES.length;
 	const groundSrc = `/sprites/backgrounds/${GROUND_TILES[groundIndex]}.png`;
 
 	return (
