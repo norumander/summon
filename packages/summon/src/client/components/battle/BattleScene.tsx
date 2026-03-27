@@ -112,6 +112,16 @@ export function BattleScene() {
 			: `/sprites/enemies/${STANDARD_ENEMIES[currentNodeId % STANDARD_ENEMIES.length]}.png`;
 	const heroSrc = "/sprites/hero/wizard-back.png";
 
+	// Arena backgrounds cycle through 15 arenas based on overall map progression
+	const ARENA_COUNT = 15;
+	const ARENA_NAMES = [
+		"grass", "dirt", "stone", "ice", "crystal",
+		"sand", "lava", "swamp", "forest", "beach",
+		"cloud", "dungeon", "gears", "mushroom", "void",
+	];
+	const arenaIndex = ((selectedAscensionId - 1) * 3 + currentMapIndex) % ARENA_COUNT;
+	const arenaSrc = `/sprites/backgrounds/arena-${arenaIndex + 1}-${ARENA_NAMES[arenaIndex]}.png`;
+
 	return (
 		<div
 			style={{
@@ -121,15 +131,20 @@ export function BattleScene() {
 				overflow: "hidden",
 			}}
 		>
-			{/* Ground line */}
-			<div
+			{/* Arena platform — centered, underneath characters */}
+			<img
+				src={arenaSrc}
+				alt=""
 				style={{
 					position: "absolute",
-					bottom: "25%",
-					left: 0,
-					right: 0,
-					height: 2,
-					background: "rgba(255, 255, 255, 0.05)",
+					bottom: "10%",
+					left: "50%",
+					transform: "translateX(-50%)",
+					width: "min(60%, 500px)",
+					height: "auto",
+					imageRendering: "pixelated",
+					opacity: 0.9,
+					zIndex: 1,
 				}}
 			/>
 
