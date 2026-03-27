@@ -89,8 +89,23 @@ export function BattleScene() {
 		};
 	});
 
-	const enemyEmoji = enemyHp <= 0 ? "💥" : isTutorial ? "🎯" : "👾";
-	const heroEmoji = animState === "hero-ouch" ? "😣" : "🧙";
+	// Sprite paths for enemies and hero
+	const STANDARD_ENEMIES = ["goblin", "slime", "skeleton", "spider", "bat", "golem", "mimic", "ghost", "cultist", "witch"];
+	const currentTier = useGameStore((s) => s.currentTier);
+	const currentNodeId = useGameStore((s) => s.runMap?.currentNodeId ?? 0);
+	const currentNodeType = useGameStore((s) => {
+		const map = s.runMap;
+		if (!map) return "fight";
+		const node = map.nodes.find((n) => n.id === map.currentNodeId);
+		return node?.type ?? "fight";
+	});
+
+	const enemySrc = enemyHp <= 0
+		? null
+		: currentNodeType === "boss"
+			? `/sprites/enemies/boss-tier${currentTier}.png`
+			: `/sprites/enemies/${STANDARD_ENEMIES[currentNodeId % STANDARD_ENEMIES.length]}.png`;
+	const heroSrc = "/sprites/hero/wizard-back.png";
 
 	return (
 		<div
@@ -143,16 +158,28 @@ export function BattleScene() {
 					</div>
 				)}
 
-				{/* Enemy emoji */}
+				{/* Enemy sprite */}
 				<div style={{
-					fontSize: "4rem",
 					transition: "transform 0.15s ease-out, opacity 0.3s ease-out",
 					...(animState === "enemy-attack" ? { transform: "translateX(-60px) translateY(20px)" } :
 						animState === "enemy-hit" ? { transform: "translateX(20px) rotate(-8deg)" } :
 						animState === "enemy-defeat" ? { transform: "scale(0.3) rotate(30deg)", opacity: 0 } :
 						{}),
 				}}>
-					{enemyEmoji}
+					{enemySrc ? (
+						<img
+							src={enemySrc}
+							alt="Enemy"
+							style={{
+								width: currentNodeType === "boss" ? 180 : 128,
+								height: "auto",
+								imageRendering: "pixelated",
+								filter: animState === "enemy-hit" ? "brightness(2)" : "none",
+							}}
+						/>
+					) : (
+						<span style={{ fontSize: "4rem" }}>💥</span>
+					)}
 				</div>
 
 				{/* HP bar */}
@@ -195,14 +222,21 @@ export function BattleScene() {
 				}}
 			>
 				<div style={{
-					fontSize: "4rem",
 					transition: "transform 0.15s ease-out",
 					...(animState === "hero-attack" ? { transform: "translateX(80px) translateY(-20px)" } :
 						animState === "hero-dodge" ? { transform: "translateX(-30px) translateY(-15px)" } :
 						animState === "hero-ouch" ? { transform: "translateX(10px) rotate(10deg)" } :
 						{}),
 				}}>
-					{heroEmoji}
+					<img
+						src={heroSrc}
+						alt="Hero"
+						style={{
+							width: 120,
+							height: "auto",
+							imageRendering: "pixelated",
+						}}
+					/>
 				</div>
 				<div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)" }}>
 					You
