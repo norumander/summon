@@ -6,7 +6,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { calculateStarAward } from "../../../engine/combat.js";
+import { calculateDamage, calculateStarAward } from "../../../engine/combat.js";
 import {
 	type ComparisonChallenge,
 	HINT_DELAYS,
@@ -102,16 +102,12 @@ export function BattleOverlay() {
 				massedPracticeDrawCount: 0,
 				recentDrawCount: 0,
 				recentAnswers: [],
-				enemyShapePattern: null,
-				matchedShapes: [],
 			};
 
 			const problem = generateProblem(snapshot);
-			const tierConfig = TIER_CONFIGS[problem.tier as Tier];
 
 			const card: Card = {
 				problem,
-				shape: tierConfig.shape,
 				cost: CARD_COST,
 				ecStep: ECStep.NONE,
 				isErrorCorrection: false,
@@ -168,7 +164,9 @@ export function BattleOverlay() {
 			if (!problem) return;
 
 			const isCorrect = answer === problem.correctAnswer;
-			const tierConfig = TIER_CONFIGS[state.currentTier as Tier];
+
+			// Find the card being played (need isErrorCorrection for damage calc)
+			const playedCard = state.hand.find((c) => c.problem.problemId === problem.problemId);
 
 			// Check comparison challenge match
 			let comparisonMatched = false;
@@ -180,13 +178,12 @@ export function BattleOverlay() {
 				store.getState().recordComparisonMatch(comparisonMatched);
 			}
 
-			// Bonus damage for comparison match
-			const baseDamage = tierConfig.damageOnCorrect;
-			const damage = isCorrect
-				? comparisonMatched
-					? baseDamage + Math.ceil(baseDamage * 0.5) // 1.5x for match
-					: baseDamage
-				: 0;
+			// Heart-based damage: full heart (intent matched or EC), half heart (intent missed)
+			const damage = calculateDamage({
+				isCorrect,
+				intentMatched: comparisonMatched,
+				isErrorCorrection: playedCard?.isErrorCorrection ?? false,
+			});
 
 			const starsAwarded = calculateStarAward({
 				roomType: state.roomType,
@@ -198,15 +195,15 @@ export function BattleOverlay() {
 				isCorrect,
 				wasFirstAttempt: true,
 				damage,
-				starsAwarded: starsAwarded + (comparisonMatched ? 1 : 0), // Bonus star for match
-				enemyDefeated: state.enemyHp - damage <= 0,
+				starsAwarded,
+				enemyDefeated: state.enemyHearts - damage <= 0,
 			};
 
 			// Apply result
 			state.applyAnswerResult(result);
 
 			// Remove played card
-			const cardIndex = state.hand.findIndex((c) => c.problem.problemId === problem.problemId);
+			const cardIndex = playedCard ? state.hand.indexOf(playedCard) : -1;
 			if (cardIndex >= 0) {
 				store.getState().removeCardFromHand(cardIndex);
 			}
@@ -242,7 +239,16 @@ export function BattleOverlay() {
 				// Auto-draw next card and new comparison (single-card flow)
 				setTimeout(() => {
 					fillHand();
-					newComparison();
+
+					// Don't show comparison during error correction —
+					// EC cards always deal full heart damage, intent is irrelevant
+					const nextState = store.getState();
+					const nextCard = nextState.hand[0];
+					if (nextCard?.isErrorCorrection) {
+						store.getState().setComparisonChallenge(null);
+					} else {
+						newComparison();
+					}
 				}, 200);
 			})();
 		},
@@ -250,7 +256,7 @@ export function BattleOverlay() {
 	);
 
 	// ─── Initial setup when encounter starts ────────────
-	const enemyHp = useGameStore((s) => s.enemyHp);
+	const enemyHearts = useGameStore((s) => s.enemyHearts);
 	const handLength = useGameStore((s) => s.hand.length);
 	const hasProgress = useGameStore((s) => s.progress !== null);
 	const runPhase = useGameStore((s) => s.runPhase);
@@ -260,11 +266,11 @@ export function BattleOverlay() {
 	// Guard with: if (!_inTutorialLead) { ... } when EC/mastery are wired to UI.
 
 	useEffect(() => {
-		if (hasProgress && enemyHp > 0 && handLength === 0 && runPhase === "fight") {
+		if (hasProgress && enemyHearts > 0 && handLength === 0 && runPhase === "fight") {
 			fillHand();
 			newComparison();
 		}
-	}, [hasProgress, enemyHp, handLength, runPhase, fillHand, newComparison]);
+	}, [hasProgress, enemyHearts, handLength, runPhase, fillHand, newComparison]);
 
 	// Cleanup hint timer
 	useEffect(() => {
@@ -281,7 +287,7 @@ export function BattleOverlay() {
 		store.getState().applyAnswerResult({
 			isCorrect: true,
 			wasFirstAttempt: true,
-			damage: state.enemyHp, // Kill instantly
+			damage: state.enemyHearts, // Kill instantly
 			starsAwarded: maxStarsPerFight,
 			enemyDefeated: true,
 		});
