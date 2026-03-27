@@ -102,11 +102,9 @@ export function BattleScene() {
 
 	const enemySrc = enemyHp <= 0
 		? null
-		: isTutorial
-			? null // Tutorial uses emoji 🎯
-			: currentNodeType === "boss"
-				? `/sprites/enemies/boss-tier${currentTier}.png`
-				: `/sprites/enemies/${STANDARD_ENEMIES[currentNodeId % STANDARD_ENEMIES.length]}.png`;
+		: currentNodeType === "boss"
+			? `/sprites/enemies/boss-tier${currentTier}.png`
+			: `/sprites/enemies/${STANDARD_ENEMIES[currentNodeId % STANDARD_ENEMIES.length]}.png`;
 	const heroSrc = "/sprites/hero/wizard-back.png";
 
 	return (
@@ -180,7 +178,7 @@ export function BattleScene() {
 							}}
 						/>
 					) : (
-						<span style={{ fontSize: "4rem" }}>{enemyHp <= 0 ? "💥" : "🎯"}</span>
+						<span style={{ fontSize: "4rem" }}>💥</span>
 					)}
 				</div>
 
