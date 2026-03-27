@@ -577,8 +577,8 @@ export function TutorialFight() {
 				</>
 			)}
 
-			{/* Bouncing arrow pointing at card hand */}
-			{showCardHint && !answerOverlayOpen && <TutorialArrow target="cards" />}
+			{/* Bouncing arrow pointing at first card */}
+			{showCardHint && !answerOverlayOpen && <TutorialArrow target="card-0" />}
 
 			{/* Re-model overlay (wrong answers in Lead/Test) */}
 			{remodelProblem && remodelViz && (

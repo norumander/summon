@@ -77,14 +77,15 @@ export function TutorialOverlay({ step, onStepSeen }: TutorialOverlayProps) {
 
 	const config = STEP_CONFIG[step];
 
-	// For card-targeting steps, find a card matching the intent
+	// For card-targeting steps, find a card matching the intent (or fall back to first card)
 	const arrowTarget = useMemo(() => {
 		if (!config.arrowTarget || config.arrowTarget !== "cards") return config.arrowTarget;
-		if (!comparisonChallenge || hand.length === 0) return "cards";
+		if (hand.length === 0) return "cards";
+		if (!comparisonChallenge) return "card-0";
 		const matchIdx = hand.findIndex((c) =>
 			checkComparison(c.problem.correctAnswer, comparisonChallenge as ComparisonChallenge),
 		);
-		return matchIdx >= 0 ? `card-${matchIdx}` : "cards";
+		return matchIdx >= 0 ? `card-${matchIdx}` : "card-0";
 	}, [config.arrowTarget, hand, comparisonChallenge]);
 
 	// Auto-advance steps with delay
