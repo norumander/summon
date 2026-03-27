@@ -114,8 +114,8 @@ function generateOperands(config: TierConfig): { operandA: number; operandB: num
 				if (operandA > operandB && operandA <= 20) return { operandA, operandB };
 				break;
 			case OperationType.SUB_BASIC:
-				// operandA - operandB, result must be ≥ 0 and ≤ 10
-				if (operandA >= operandB && operandA - operandB <= 10) return { operandA, operandB };
+				// operandA - operandB, result must be ≥ 1 and ≤ 10 (no zero-answer problems)
+				if (operandA > operandB && operandA - operandB <= 10) return { operandA, operandB };
 				break;
 			case OperationType.SUB_ADVANCED:
 				// operandA - operandB, operandA 11–18
@@ -185,6 +185,17 @@ function formatProblemText(
 }
 
 /**
+ * Concrete tiers that MIXED draws from.
+ * Excludes MISSING_ADDEND since MIXED uses RESULT position.
+ */
+const MIXED_SOURCE_TIERS: Tier[] = [
+	Tier.ADDITION_BASIC,
+	Tier.ADDITION_ADVANCED,
+	Tier.SUBTRACTION_BASIC,
+	Tier.SUBTRACTION_ADVANCED,
+];
+
+/**
  * Generate a single math problem based on the current learning state.
  *
  * This is the core problem generator — a pure, stateless function.
@@ -205,7 +216,14 @@ export function generateProblem(snapshot: LearningStateSnapshot): Problem {
 
 	for (let attempt = 0; attempt < maxAttempts; attempt++) {
 		const tier = selectTier(availableTiers, activeTier);
-		const config = TIER_CONFIGS[tier];
+		// MIXED delegates to a random concrete tier's config for operand
+		// generation, answer computation, and display text. The Problem
+		// keeps tier=MIXED for mastery tracking but gets the concrete
+		// operationType so audio clip paths resolve correctly.
+		const config =
+			tier === Tier.MIXED
+				? TIER_CONFIGS[MIXED_SOURCE_TIERS[randInt(0, MIXED_SOURCE_TIERS.length - 1)]]
+				: TIER_CONFIGS[tier];
 		const { operandA, operandB } = generateOperands(config);
 		const correctAnswer = computeAnswer(
 			config.operationType,

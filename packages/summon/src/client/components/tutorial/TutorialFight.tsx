@@ -64,7 +64,7 @@ function problemClipPath(p: Problem): string {
 	const isMissing = p.operationType === "MISSING_ADDEND";
 	const op = isSub ? "minus" : "plus";
 	if (isMissing) {
-		return `/audio/problems/what_${op}_${p.operandB}_equals_${p.operandA + p.operandB}.mp3`;
+		return `/audio/problems/what_${op}_${p.operandB}_equals_${p.operandA}.mp3`;
 	}
 	return `/audio/problems/${p.operandA}_${op}_${p.operandB}.mp3`;
 }
