@@ -295,6 +295,74 @@ describe("useGameStore", () => {
 		});
 	});
 
+	describe("placement", () => {
+		beforeEach(() => {
+			useGameStore.setState({
+				progress: {
+					studentId: "test-student",
+					tierMastery: {},
+					currentActiveTier: Tier.ADDITION_BASIC,
+					totalProblemsAttempted: 0,
+					totalSessions: 0,
+					updatedAt: new Date().toISOString(),
+				},
+				clearedAscensionIds: [],
+			});
+		});
+
+		it("seedPlacementMastery marks passed tiers as mastered", () => {
+			useGameStore
+				.getState()
+				.seedPlacementMastery([Tier.ADDITION_BASIC, Tier.ADDITION_ADVANCED]);
+
+			const progress = useGameStore.getState().progress!;
+			const t1 = progress.tierMastery[Tier.ADDITION_BASIC];
+			const t2 = progress.tierMastery[Tier.ADDITION_ADVANCED];
+			const t3 = progress.tierMastery[Tier.MISSING_ADDEND];
+
+			expect(t1?.isMastered).toBe(true);
+			expect(t1?.accuracyWindow).toHaveLength(20);
+			expect(t1?.accuracyWindow.every(Boolean)).toBe(true);
+			expect(t2?.isMastered).toBe(true);
+			expect(t3).toBeUndefined();
+		});
+
+		it("seedPlacementMastery sets currentActiveTier to tier after highest passed", () => {
+			useGameStore
+				.getState()
+				.seedPlacementMastery([
+					Tier.ADDITION_BASIC,
+					Tier.ADDITION_ADVANCED,
+					Tier.MISSING_ADDEND,
+				]);
+
+			expect(useGameStore.getState().progress!.currentActiveTier).toBe(
+				Tier.SUBTRACTION_BASIC,
+			);
+		});
+
+		it("seedPlacementMastery unlocks corresponding ascensions", () => {
+			useGameStore
+				.getState()
+				.seedPlacementMastery([Tier.ADDITION_BASIC, Tier.ADDITION_ADVANCED]);
+
+			const cleared = useGameStore.getState().clearedAscensionIds;
+			expect(cleared).toContain(1);
+			expect(cleared).toContain(2);
+			expect(cleared).not.toContain(3);
+		});
+
+		it("resetPlacement clears mastery and ascension state", () => {
+			useGameStore.getState().seedPlacementMastery([Tier.ADDITION_BASIC]);
+			useGameStore.getState().resetPlacement();
+
+			const progress = useGameStore.getState().progress!;
+			expect(progress.tierMastery).toEqual({});
+			expect(progress.currentActiveTier).toBe(Tier.ADDITION_BASIC);
+			expect(useGameStore.getState().clearedAscensionIds).toEqual([]);
+		});
+	});
+
 	describe("reset", () => {
 		it("resets all state to initial values", () => {
 			useGameStore.getState().setAuth({

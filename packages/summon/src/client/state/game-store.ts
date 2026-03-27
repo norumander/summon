@@ -172,6 +172,10 @@ export interface GameStoreActions {
 	setSyncStatus: (status: SyncStatus) => void;
 	setPendingEventCount: (count: number) => void;
 
+	// Placement
+	seedPlacementMastery: (passedTiers: Tier[]) => void;
+	resetPlacement: () => void;
+
 	// Reset
 	reset: () => void;
 }
@@ -473,6 +477,61 @@ export const useGameStore = create<GameStoreState & GameStoreActions>((set) => (
 
 	setSyncStatus: (status) => set({ syncStatus: status }),
 	setPendingEventCount: (count) => set({ pendingEventCount: count }),
+
+	seedPlacementMastery: (passedTiers) =>
+		set((state) => {
+			if (!state.progress) return {};
+
+			const newMastery = { ...state.progress.tierMastery };
+			const syntheticWindow = Array(20).fill(true) as boolean[];
+
+			for (const tier of passedTiers) {
+				newMastery[tier] = {
+					accuracyWindow: [...syntheticWindow],
+					isMastered: true,
+					masteredAt: new Date().toISOString(),
+					regressionFlag: false,
+				};
+			}
+
+			const tierOrder = [
+				Tier.ADDITION_BASIC, Tier.ADDITION_ADVANCED, Tier.MISSING_ADDEND,
+				Tier.SUBTRACTION_BASIC, Tier.SUBTRACTION_ADVANCED, Tier.MIXED,
+			];
+			const highestPassedIndex = Math.max(
+				...passedTiers.map((t) => tierOrder.indexOf(t)),
+			);
+			const nextTier =
+				tierOrder[highestPassedIndex + 1] ?? tierOrder[highestPassedIndex];
+
+			const ascensionIds = passedTiers.map((t) => Number(t));
+			const newCleared = [
+				...new Set([...state.clearedAscensionIds, ...ascensionIds]),
+			];
+
+			return {
+				progress: {
+					...state.progress,
+					tierMastery: newMastery,
+					currentActiveTier: nextTier,
+				},
+				clearedAscensionIds: newCleared,
+			};
+		}),
+
+	resetPlacement: () =>
+		set((state) => {
+			if (!state.progress) return {};
+
+			return {
+				progress: {
+					...state.progress,
+					tierMastery: {},
+					currentActiveTier: Tier.ADDITION_BASIC,
+				},
+				clearedAscensionIds: [],
+			};
+		}),
 
 	reset: () => set(initialState),
 }));
