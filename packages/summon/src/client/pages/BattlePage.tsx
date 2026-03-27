@@ -11,6 +11,7 @@ import { getAscension } from "../../engine/ascension.js";
 import { generateRunMap } from "../../engine/run-map.js";
 import { computeTutorialDepth, getTutorialConfig } from "../../engine/tutorial-system.js";
 import { type StudentProgressState, TIER_CONFIGS, Tier } from "../../shared/index.js";
+import { getAudioManager } from "../audio/audio-manager.js";
 import { MuteToggle } from "../components/MuteToggle.js";
 import { RunMapView } from "../components/RunMapView.js";
 import { TIER_BACKGROUNDS, TierBadge, getTierInfo } from "../components/TierBadge.js";
@@ -450,7 +451,11 @@ export function BattlePage() {
 					<TutorialOverlay step={currentStep} onStepSeen={handleStepSeen} />
 					<button
 						type="button"
-						onClick={skipTutorial}
+						onClick={() => {
+							skipTutorial();
+							getAudioManager().stop();
+							useGameStore.getState().completeTutorial();
+						}}
 						style={{
 							position: "absolute",
 							bottom: "var(--space-sm)",
