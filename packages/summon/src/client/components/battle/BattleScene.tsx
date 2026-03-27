@@ -112,6 +112,15 @@ export function BattleScene() {
 			: `/sprites/enemies/${STANDARD_ENEMIES[currentNodeId % STANDARD_ENEMIES.length]}.png`;
 	const heroSrc = "/sprites/hero/wizard-back.png";
 
+	// Ground tiles cycle through 15 backgrounds per map
+	const GROUND_TILES = [
+		"grass", "dry", "rock", "ice", "crystal",
+		"sand", "volcanic", "pond", "forest", "beach",
+		"cloud", "runes", "gears", "mushroom", "void",
+	];
+	const groundIndex = ((selectedAscensionId - 1) * 3 + currentMapIndex) % GROUND_TILES.length;
+	const groundSrc = `/sprites/backgrounds/${GROUND_TILES[groundIndex]}.png`;
+
 	return (
 		<div
 			style={{
@@ -121,15 +130,34 @@ export function BattleScene() {
 				overflow: "hidden",
 			}}
 		>
-			{/* Ground line */}
-			<div
+			{/* Ground tile behind enemy — shifted down 200px from enemy position */}
+			<img
+				src={groundSrc}
+				alt=""
 				style={{
 					position: "absolute",
-					bottom: "25%",
-					left: 0,
-					right: 0,
-					height: 2,
-					background: "rgba(255, 255, 255, 0.05)",
+					top: "calc(15% + 200px)",
+					right: "calc(15% - 60px)",
+					width: 260,
+					height: "auto",
+					imageRendering: "pixelated",
+					opacity: 0.85,
+					zIndex: 0,
+				}}
+			/>
+			{/* Ground tile behind hero — shifted down 200px from hero position */}
+			<img
+				src={groundSrc}
+				alt=""
+				style={{
+					position: "absolute",
+					bottom: "calc(25% - 200px)",
+					left: "calc(15% - 60px)",
+					width: 240,
+					height: "auto",
+					imageRendering: "pixelated",
+					opacity: 0.85,
+					zIndex: 0,
 				}}
 			/>
 
