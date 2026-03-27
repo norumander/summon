@@ -455,14 +455,16 @@ export const useGameStore = create<GameStoreState & GameStoreActions>((set) => (
 
 	completeTutorial: () =>
 		set((state) => {
-			// Mark tutorial node (id 0) as completed on the map
+			// Mark tutorial node as completed and stay on it so the map
+			// shows it as done. If no tutorial node exists, keep currentNodeId.
+			const tutorialNode = state.runMap?.nodes.find((n) => n.type === "tutorial");
 			const updatedMap = state.runMap
 				? {
 						...state.runMap,
 						nodes: state.runMap.nodes.map((n) =>
 							n.type === "tutorial" ? { ...n, completed: true } : n,
 						),
-						currentNodeId: 0,
+						currentNodeId: tutorialNode?.id ?? state.runMap.currentNodeId,
 					}
 				: state.runMap;
 

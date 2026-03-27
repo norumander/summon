@@ -60,7 +60,7 @@ export function BattlePage() {
 	const mapName = currentMap?.name ?? "Unknown";
 
 	// Tutorial
-	const { tutorialActive, currentStep, handleStepSeen, skipTutorial } = useTutorial();
+	const { tutorialActive, currentStep, handleStepSeen, skipTutorial } = useTutorial(currentMapIndex === 0);
 
 	// Ensure progress exists
 	useEffect(() => {

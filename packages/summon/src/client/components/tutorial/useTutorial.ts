@@ -22,8 +22,8 @@ const STEP_ORDER: TutorialStep[] = [
 	"complete",
 ];
 
-export function useTutorial() {
-	const [tutorialActive, setTutorialActive] = useState(true);
+export function useTutorial(enabled = true) {
+	const [tutorialActive, setTutorialActive] = useState(enabled);
 	const [currentStep, setCurrentStep] = useState<TutorialStep>("tap-card");
 
 	const answerOverlayOpen = useGameStore((s) => s.answerOverlayOpen);
