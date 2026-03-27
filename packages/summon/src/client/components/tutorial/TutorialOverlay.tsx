@@ -12,7 +12,9 @@
  * Each step waits for the student to complete the action.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { checkComparison } from "../../../engine/comparison-challenge.js";
+import type { ComparisonChallenge } from "../../../engine/comparison-challenge.js";
 import { useGameStore } from "../../state/game-store.js";
 import { TutorialArrow } from "./TutorialArrow.js";
 
@@ -70,8 +72,20 @@ const STEP_CONFIG: Record<
 export function TutorialOverlay({ step, onStepSeen }: TutorialOverlayProps) {
 	const [visible, setVisible] = useState(true);
 	const answerOverlayOpen = useGameStore((s) => s.answerOverlayOpen);
+	const hand = useGameStore((s) => s.hand);
+	const comparisonChallenge = useGameStore((s) => s.comparisonChallenge);
 
 	const config = STEP_CONFIG[step];
+
+	// For card-targeting steps, find a card matching the intent
+	const arrowTarget = useMemo(() => {
+		if (!config.arrowTarget || config.arrowTarget !== "cards") return config.arrowTarget;
+		if (!comparisonChallenge || hand.length === 0) return "cards";
+		const matchIdx = hand.findIndex((c) =>
+			checkComparison(c.problem.correctAnswer, comparisonChallenge as ComparisonChallenge),
+		);
+		return matchIdx >= 0 ? `card-${matchIdx}` : "cards";
+	}, [config.arrowTarget, hand, comparisonChallenge]);
 
 	// Auto-advance steps with delay
 	useEffect(() => {
@@ -128,7 +142,7 @@ export function TutorialOverlay({ step, onStepSeen }: TutorialOverlayProps) {
 			)}
 
 			{/* Bouncing arrow */}
-			{visible && config.arrowTarget && <TutorialArrow target={config.arrowTarget} />}
+			{visible && arrowTarget && <TutorialArrow target={arrowTarget} />}
 
 			{/* Inline keyframe styles */}
 			<style>{tutorialKeyframes}</style>

@@ -37,6 +37,7 @@ export function CardHand({ hintedIndices = [] }: CardHandProps) {
 				return (
 					<button
 						type="button"
+						data-tutorial-target={`card-${i}`}
 						key={card.problem.problemId}
 						onClick={() => openAnswerOverlay(card.problem)}
 						onKeyDown={(e) => {
