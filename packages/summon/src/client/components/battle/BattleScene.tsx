@@ -135,7 +135,7 @@ export function BattleScene() {
 				style={{
 					position: "absolute",
 					top: "15%",
-					right: "35%",
+					right: "25%",
 					display: "flex",
 					flexDirection: "column",
 					alignItems: "center",
