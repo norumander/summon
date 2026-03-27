@@ -106,15 +106,16 @@ export function PauseMenu() {
 					<button
 						type="button"
 						onClick={() => {
-							// Navigate first, then clean up — prevents effects from
-							// re-triggering audio during state teardown
-							setOpen(false);
-							navigate("/home");
+							const audio = getAudioManager();
+							const wasMuted = audio.muted;
 
-							// Stop all audio immediately
-							getAudioManager().stop();
+							// 1. Force-mute so no new audio can play during teardown
+							audio.muted = true;
 
-							// Clear all battle/tutorial state in one shot
+							// 2. Stop any currently playing audio
+							audio.stop();
+
+							// 3. Clear all battle/tutorial state
 							useGameStore.setState({
 								session: null,
 								runMap: null,
@@ -134,6 +135,15 @@ export function PauseMenu() {
 								starsEarned: 0,
 								starsPossible: 0,
 							});
+
+							// 4. Navigate
+							setOpen(false);
+							navigate("/home");
+
+							// 5. Restore mute state after components have unmounted
+							setTimeout(() => {
+								audio.muted = wasMuted;
+							}, 100);
 						}}
 						style={{
 							padding: "var(--space-md) var(--space-xl)",
