@@ -12,6 +12,8 @@ import { ToastContainer } from "./components/Toast.js";
 import { HomePage } from "./pages/HomePage.js";
 import { LandingPage } from "./pages/LandingPage.js";
 import { OnboardingPage } from "./pages/OnboardingPage.js";
+import { PlacementOfferPage } from "./pages/PlacementOfferPage.js";
+import { PlacementPage } from "./pages/PlacementPage.js";
 import { SummaryPage } from "./pages/SummaryPage.js";
 
 // Lazy load battle screen for code splitting (PF-1)
@@ -48,6 +50,22 @@ export function App() {
 					element={
 						<AuthGuard>
 							<OnboardingPage />
+						</AuthGuard>
+					}
+				/>
+				<Route
+					path="/placement-offer"
+					element={
+						<AuthGuard>
+							<PlacementOfferPage />
+						</AuthGuard>
+					}
+				/>
+				<Route
+					path="/placement"
+					element={
+						<AuthGuard>
+							<PlacementPage />
 						</AuthGuard>
 					}
 				/>

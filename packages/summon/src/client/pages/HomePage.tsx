@@ -6,7 +6,7 @@
 import { useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { ASCENSION_LEVELS, getUnlockedAscensions } from "../../engine/ascension.js";
-import { DEMO_UNLOCK_ALL } from "../../shared/feature-flags.js";
+import { DEMO_SKIP_FIGHT, DEMO_UNLOCK_ALL } from "../../shared/feature-flags.js";
 import { MuteToggle } from "../components/MuteToggle.js";
 import { useAuth } from "../hooks/use-auth.js";
 import { useGameStore } from "../state/game-store.js";
@@ -186,6 +186,27 @@ export function HomePage() {
 			)}
 
 			{/* Sign out */}
+			{DEMO_SKIP_FIGHT && (
+				<button
+					type="button"
+					onClick={() => {
+						useGameStore.getState().resetPlacement();
+						navigate("/placement");
+					}}
+					style={{
+						padding: "var(--space-sm) var(--space-md)",
+						fontSize: "var(--font-size-small)",
+						background: "rgba(255, 255, 255, 0.05)",
+						color: "var(--color-text-muted)",
+						borderRadius: "var(--radius-sm)",
+						border: "1px solid var(--color-text-muted)",
+						opacity: 0.6,
+						cursor: "pointer",
+					}}
+				>
+					Retake Placement Test (demo)
+				</button>
+			)}
 			<button
 				type="button"
 				onClick={handleSignOut}

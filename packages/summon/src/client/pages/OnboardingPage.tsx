@@ -68,7 +68,7 @@ export function OnboardingPage() {
 				isNewUser: false,
 			});
 
-			navigate("/home");
+			navigate("/placement-offer");
 		} catch {
 			setError("Network error — please try again");
 		} finally {
