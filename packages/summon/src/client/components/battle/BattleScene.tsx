@@ -130,30 +130,32 @@ export function BattleScene() {
 				overflow: "hidden",
 			}}
 		>
-			{/* Ground tile under enemy — centered on enemy's x position (right:15%) */}
+			{/* Ground tile under enemy — right:15% centers the tile on the enemy group */}
 			<img
 				src={groundSrc}
 				alt=""
 				style={{
 					position: "absolute",
 					top: "calc(15% + 60px)",
-					right: "calc(15% - 130px)",
-					width: 260,
+					right: "15%",
+					transform: "translateX(50%)",
+					width: 280,
 					height: "auto",
 					imageRendering: "pixelated",
 					opacity: 0.85,
 					zIndex: 1,
 				}}
 			/>
-			{/* Ground tile under hero — centered on hero's x position (left:15%) */}
+			{/* Ground tile under hero — left:15% centers the tile on the hero group */}
 			<img
 				src={groundSrc}
 				alt=""
 				style={{
 					position: "absolute",
 					bottom: "calc(25% - 50px)",
-					left: "calc(15% - 120px)",
-					width: 240,
+					left: "15%",
+					transform: "translateX(-50%)",
+					width: 260,
 					height: "auto",
 					imageRendering: "pixelated",
 					opacity: 0.85,
