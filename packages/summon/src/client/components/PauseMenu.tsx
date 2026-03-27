@@ -106,10 +106,34 @@ export function PauseMenu() {
 					<button
 						type="button"
 						onClick={() => {
-							getAudioManager().stop();
-							useGameStore.getState().endSession();
+							// Navigate first, then clean up — prevents effects from
+							// re-triggering audio during state teardown
 							setOpen(false);
 							navigate("/home");
+
+							// Stop all audio immediately
+							getAudioManager().stop();
+
+							// Clear all battle/tutorial state in one shot
+							useGameStore.setState({
+								session: null,
+								runMap: null,
+								hand: [],
+								selectedCardIndex: null,
+								answerOverlayOpen: false,
+								currentProblem: null,
+								runPhase: "map" as const,
+								tutorialPhase: "complete" as const,
+								inTutorialLead: false,
+								comparisonChallenge: null,
+								comparisonMatchHistory: [],
+								hintedCardIndices: [],
+								enemyHp: 0,
+								enemyMaxHp: 0,
+								lastEncounterStats: null,
+								starsEarned: 0,
+								starsPossible: 0,
+							});
 						}}
 						style={{
 							padding: "var(--space-md) var(--space-xl)",
