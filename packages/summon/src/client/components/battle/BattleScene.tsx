@@ -130,48 +130,7 @@ export function BattleScene() {
 				overflow: "hidden",
 			}}
 		>
-			{/* Ground tile under enemy — same position as enemy group, offset down */}
-			<div
-				style={{
-					position: "absolute",
-					top: "15%",
-					right: "15%",
-					display: "flex",
-					flexDirection: "column",
-					alignItems: "center",
-					zIndex: 1,
-					pointerEvents: "none",
-					paddingTop: 80,
-				}}
-			>
-				<img
-					src={groundSrc}
-					alt=""
-					style={{ width: 280, height: "auto", imageRendering: "pixelated", opacity: 0.85 }}
-				/>
-			</div>
-			{/* Ground tile under hero — same position as hero group, offset down */}
-			<div
-				style={{
-					position: "absolute",
-					bottom: "25%",
-					left: "15%",
-					display: "flex",
-					flexDirection: "column",
-					alignItems: "center",
-					zIndex: 1,
-					pointerEvents: "none",
-					paddingTop: 40,
-				}}
-			>
-				<img
-					src={groundSrc}
-					alt=""
-					style={{ width: 260, height: "auto", imageRendering: "pixelated", opacity: 0.85 }}
-				/>
-			</div>
-
-			{/* Enemy group — intent, emoji, HP bar, all center-aligned */}
+			{/* Enemy group — intent, HP bar, sprite, ground tile */}
 			<div
 				style={{
 					position: "absolute",
@@ -201,6 +160,31 @@ export function BattleScene() {
 					</div>
 				)}
 
+				{/* HP bar — above enemy */}
+				<div style={{ width: 120 }}>
+					<div
+						style={{
+							height: 8,
+							background: "var(--color-hp-bg)",
+							borderRadius: 4,
+							overflow: "hidden",
+							border: "1px solid rgba(255,255,255,0.1)",
+						}}
+					>
+						<div
+							style={{
+								width: `${enemyMaxHp > 0 ? (enemyHp / enemyMaxHp) * 100 : 0}%`,
+								height: "100%",
+								background: "var(--color-hp-bar)",
+								transition: "width 0.3s ease-out",
+							}}
+						/>
+					</div>
+					<div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginTop: 2, textAlign: "center" }}>
+						{enemyHp} / {enemyMaxHp}
+					</div>
+				</div>
+
 				{/* Enemy sprite */}
 				<div style={{
 					transition: "transform 0.15s ease-out, opacity 0.3s ease-out",
@@ -225,30 +209,19 @@ export function BattleScene() {
 					)}
 				</div>
 
-				{/* HP bar */}
-				<div style={{ width: 120 }}>
-					<div
-						style={{
-							height: 8,
-							background: "var(--color-hp-bg)",
-							borderRadius: 4,
-							overflow: "hidden",
-							border: "1px solid rgba(255,255,255,0.1)",
-						}}
-					>
-						<div
-							style={{
-								width: `${enemyMaxHp > 0 ? (enemyHp / enemyMaxHp) * 100 : 0}%`,
-								height: "100%",
-								background: "var(--color-hp-bar)",
-								transition: "width 0.3s ease-out",
-							}}
-						/>
-					</div>
-					<div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginTop: 2, textAlign: "center" }}>
-						{enemyHp} / {enemyMaxHp}
-					</div>
-				</div>
+				{/* Ground tile — inside the group, perfectly centered, behind sprite */}
+				<img
+					src={groundSrc}
+					alt=""
+					style={{
+						width: 280,
+						height: "auto",
+						imageRendering: "pixelated",
+						opacity: 0.85,
+						marginTop: -40,
+						zIndex: -1,
+					}}
+				/>
 			</div>
 
 			{/* Hero group — emoji + name, center-aligned */}
@@ -284,6 +257,20 @@ export function BattleScene() {
 				<div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)" }}>
 					You
 				</div>
+
+				{/* Ground tile — inside the group, perfectly centered, behind sprite */}
+				<img
+					src={groundSrc}
+					alt=""
+					style={{
+						width: 260,
+						height: "auto",
+						imageRendering: "pixelated",
+						opacity: 0.85,
+						marginTop: -30,
+						zIndex: -1,
+					}}
+				/>
 			</div>
 
 			{/* Damage float */}
