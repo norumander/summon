@@ -10,6 +10,8 @@ import {
 	Tier,
 } from "../shared/index.js";
 import {
+	FULL_HEART,
+	HALF_HEART,
 	calculateDamage,
 	calculateStarAward,
 	canPlayCard,
@@ -32,12 +34,22 @@ function makeProblem(overrides: Partial<Problem> = {}): Problem {
 	};
 }
 
-describe("createCombatState", () => {
-	it("creates initial combat state", () => {
-		const state = createCombatState(15, RoomType.ENCOUNTER, Tier.ADDITION_BASIC, null);
+describe("heart damage constants", () => {
+	it("FULL_HEART equals 2 half-heart units", () => {
+		expect(FULL_HEART).toBe(2);
+	});
 
-		expect(state.enemyHp).toBe(15);
-		expect(state.enemyMaxHp).toBe(15);
+	it("HALF_HEART equals 1 half-heart unit", () => {
+		expect(HALF_HEART).toBe(1);
+	});
+});
+
+describe("createCombatState", () => {
+	it("creates initial combat state with enemy hearts", () => {
+		const state = createCombatState(6, RoomType.ENCOUNTER, Tier.ADDITION_BASIC);
+
+		expect(state.enemyHearts).toBe(6);
+		expect(state.enemyMaxHearts).toBe(6);
 		expect(state.energy).toBe(ENERGY_PER_TURN);
 		expect(state.hand).toEqual([]);
 		expect(state.roomType).toBe(RoomType.ENCOUNTER);
@@ -47,9 +59,8 @@ describe("createCombatState", () => {
 	});
 
 	it("has no hero HP (DI-7)", () => {
-		const state = createCombatState(15, RoomType.ENCOUNTER, Tier.ADDITION_BASIC, null);
+		const state = createCombatState(6, RoomType.ENCOUNTER, Tier.ADDITION_BASIC);
 
-		// There should be no heroHp, heroMaxHp, or similar field
 		expect(state).not.toHaveProperty("heroHp");
 		expect(state).not.toHaveProperty("heroMaxHp");
 	});
@@ -57,94 +68,67 @@ describe("createCombatState", () => {
 
 describe("canPlayCard", () => {
 	it("returns true when enough energy and enemy is alive", () => {
-		const state = createCombatState(15, RoomType.ENCOUNTER, Tier.ADDITION_BASIC, null);
+		const state = createCombatState(6, RoomType.ENCOUNTER, Tier.ADDITION_BASIC);
 		expect(canPlayCard(state)).toBe(true);
 	});
 
 	it("returns false when energy is 0", () => {
-		const state = createCombatState(15, RoomType.ENCOUNTER, Tier.ADDITION_BASIC, null);
+		const state = createCombatState(6, RoomType.ENCOUNTER, Tier.ADDITION_BASIC);
 		state.energy = 0;
 		expect(canPlayCard(state)).toBe(false);
 	});
 
-	it("returns false when enemy HP is 0", () => {
-		const state = createCombatState(15, RoomType.ENCOUNTER, Tier.ADDITION_BASIC, null);
-		state.enemyHp = 0;
+	it("returns false when enemy hearts is 0", () => {
+		const state = createCombatState(6, RoomType.ENCOUNTER, Tier.ADDITION_BASIC);
+		state.enemyHearts = 0;
 		expect(canPlayCard(state)).toBe(false);
 	});
 });
 
 describe("calculateDamage", () => {
-	it("deals full damage for correct answer in dormant tiers (1-2)", () => {
-		const damage = calculateDamage({
-			isCorrect: true,
-			isFirstAttempt: true,
-			isErrorCorrection: false,
-			isShapeMatched: false,
-			shapeMatchingActive: false,
-			damageOnCorrect: 3,
-		});
-		expect(damage).toBe(3);
-	});
-
-	it("deals zero damage for incorrect answer", () => {
+	it("deals 0 damage for incorrect answer", () => {
 		const damage = calculateDamage({
 			isCorrect: false,
-			isFirstAttempt: true,
+			intentMatched: true,
 			isErrorCorrection: false,
-			isShapeMatched: false,
-			shapeMatchingActive: false,
-			damageOnCorrect: 3,
 		});
 		expect(damage).toBe(0);
 	});
 
-	it("deals full damage for matched card at Tier 3+", () => {
+	it("deals FULL_HEART for correct answer with intent matched", () => {
 		const damage = calculateDamage({
 			isCorrect: true,
-			isFirstAttempt: true,
+			intentMatched: true,
 			isErrorCorrection: false,
-			isShapeMatched: true,
-			shapeMatchingActive: true,
-			damageOnCorrect: 4,
 		});
-		expect(damage).toBe(4);
+		expect(damage).toBe(FULL_HEART);
 	});
 
-	it("deals half damage for unmatched card at Tier 3+", () => {
+	it("deals HALF_HEART for correct answer with intent missed", () => {
 		const damage = calculateDamage({
 			isCorrect: true,
-			isFirstAttempt: true,
+			intentMatched: false,
 			isErrorCorrection: false,
-			isShapeMatched: false,
-			shapeMatchingActive: true,
-			damageOnCorrect: 4,
 		});
-		expect(damage).toBe(2); // 4 / 2 = 2
+		expect(damage).toBe(HALF_HEART);
 	});
 
-	it("rounds down half damage with minimum 1", () => {
+	it("deals FULL_HEART for EC card regardless of intent", () => {
 		const damage = calculateDamage({
 			isCorrect: true,
-			isFirstAttempt: true,
-			isErrorCorrection: false,
-			isShapeMatched: false,
-			shapeMatchingActive: true,
-			damageOnCorrect: 3,
-		});
-		expect(damage).toBe(1); // floor(3/2) = 1
-	});
-
-	it("EC cards always deal full damage regardless of shape (DI override)", () => {
-		const damage = calculateDamage({
-			isCorrect: true,
-			isFirstAttempt: false,
+			intentMatched: false,
 			isErrorCorrection: true,
-			isShapeMatched: false,
-			shapeMatchingActive: true,
-			damageOnCorrect: 4,
 		});
-		expect(damage).toBe(4);
+		expect(damage).toBe(FULL_HEART);
+	});
+
+	it("deals 0 damage for incorrect EC card", () => {
+		const damage = calculateDamage({
+			isCorrect: false,
+			intentMatched: false,
+			isErrorCorrection: true,
+		});
+		expect(damage).toBe(0);
 	});
 });
 
@@ -182,54 +166,101 @@ describe("calculateStarAward", () => {
 
 describe("playCard", () => {
 	it("reduces energy by CARD_COST", () => {
-		const state = createCombatState(15, RoomType.ENCOUNTER, Tier.ADDITION_BASIC, null);
+		const state = createCombatState(6, RoomType.ENCOUNTER, Tier.ADDITION_BASIC);
 		const result = playCard(state, {
 			problem: makeProblem(),
 			isCorrect: true,
 			isFirstAttempt: true,
 			isErrorCorrection: false,
 			submittedAnswer: 8,
+			intentMatched: true,
 		});
 
 		expect(result.state.energy).toBe(ENERGY_PER_TURN - CARD_COST);
 	});
 
-	it("reduces enemy HP on correct answer", () => {
-		const state = createCombatState(15, RoomType.ENCOUNTER, Tier.ADDITION_BASIC, null);
+	it("reduces enemy hearts by FULL_HEART on intent match", () => {
+		const state = createCombatState(6, RoomType.ENCOUNTER, Tier.ADDITION_BASIC);
 		const result = playCard(state, {
 			problem: makeProblem(),
 			isCorrect: true,
 			isFirstAttempt: true,
 			isErrorCorrection: false,
 			submittedAnswer: 8,
+			intentMatched: true,
 		});
 
-		expect(result.state.enemyHp).toBeLessThan(15);
-		expect(result.damage).toBeGreaterThan(0);
+		expect(result.state.enemyHearts).toBe(6 - FULL_HEART);
+		expect(result.damage).toBe(FULL_HEART);
 	});
 
-	it("does not reduce enemy HP on incorrect answer", () => {
-		const state = createCombatState(15, RoomType.ENCOUNTER, Tier.ADDITION_BASIC, null);
+	it("reduces enemy hearts by HALF_HEART on intent miss", () => {
+		const state = createCombatState(6, RoomType.ENCOUNTER, Tier.ADDITION_BASIC);
+		const result = playCard(state, {
+			problem: makeProblem(),
+			isCorrect: true,
+			isFirstAttempt: true,
+			isErrorCorrection: false,
+			submittedAnswer: 8,
+			intentMatched: false,
+		});
+
+		expect(result.state.enemyHearts).toBe(6 - HALF_HEART);
+		expect(result.damage).toBe(HALF_HEART);
+	});
+
+	it("does not reduce enemy hearts on incorrect answer", () => {
+		const state = createCombatState(6, RoomType.ENCOUNTER, Tier.ADDITION_BASIC);
 		const result = playCard(state, {
 			problem: makeProblem(),
 			isCorrect: false,
 			isFirstAttempt: true,
 			isErrorCorrection: false,
 			submittedAnswer: 7,
+			intentMatched: false,
 		});
 
-		expect(result.state.enemyHp).toBe(15);
+		expect(result.state.enemyHearts).toBe(6);
 		expect(result.damage).toBe(0);
 	});
 
-	it("awards stars on correct first attempt", () => {
-		const state = createCombatState(15, RoomType.ENCOUNTER, Tier.ADDITION_BASIC, null);
+	it("does not let enemy hearts go below 0", () => {
+		const state = createCombatState(1, RoomType.ENCOUNTER, Tier.ADDITION_BASIC);
 		const result = playCard(state, {
 			problem: makeProblem(),
 			isCorrect: true,
 			isFirstAttempt: true,
 			isErrorCorrection: false,
 			submittedAnswer: 8,
+			intentMatched: true,
+		});
+
+		expect(result.state.enemyHearts).toBe(0);
+	});
+
+	it("detects enemy defeat", () => {
+		const state = createCombatState(1, RoomType.ENCOUNTER, Tier.ADDITION_BASIC);
+		const result = playCard(state, {
+			problem: makeProblem(),
+			isCorrect: true,
+			isFirstAttempt: true,
+			isErrorCorrection: false,
+			submittedAnswer: 8,
+			intentMatched: true,
+		});
+
+		expect(result.enemyDefeated).toBe(true);
+	});
+
+	it("awards stars on correct first attempt", () => {
+		const state = createCombatState(6, RoomType.ENCOUNTER, Tier.ADDITION_BASIC);
+		const result = playCard(state, {
+			problem: makeProblem(),
+			isCorrect: true,
+			isFirstAttempt: true,
+			isErrorCorrection: false,
+			submittedAnswer: 8,
+			intentMatched: true,
 		});
 
 		expect(result.state.starsEarned).toBe(1);
@@ -237,48 +268,23 @@ describe("playCard", () => {
 	});
 
 	it("increments starsPossible for every card play", () => {
-		const state = createCombatState(15, RoomType.ENCOUNTER, Tier.ADDITION_BASIC, null);
+		const state = createCombatState(6, RoomType.ENCOUNTER, Tier.ADDITION_BASIC);
 		const result = playCard(state, {
 			problem: makeProblem(),
 			isCorrect: false,
 			isFirstAttempt: true,
 			isErrorCorrection: false,
 			submittedAnswer: 7,
+			intentMatched: false,
 		});
 
 		expect(result.state.starsPossible).toBe(STAR_AWARDS.ENCOUNTER_FIRST_ATTEMPT);
-	});
-
-	it("does not let enemy HP go below 0", () => {
-		const state = createCombatState(1, RoomType.ENCOUNTER, Tier.ADDITION_BASIC, null);
-		const result = playCard(state, {
-			problem: makeProblem(),
-			isCorrect: true,
-			isFirstAttempt: true,
-			isErrorCorrection: false,
-			submittedAnswer: 8,
-		});
-
-		expect(result.state.enemyHp).toBe(0);
-	});
-
-	it("detects enemy defeat", () => {
-		const state = createCombatState(1, RoomType.ENCOUNTER, Tier.ADDITION_BASIC, null);
-		const result = playCard(state, {
-			problem: makeProblem(),
-			isCorrect: true,
-			isFirstAttempt: true,
-			isErrorCorrection: false,
-			submittedAnswer: 8,
-		});
-
-		expect(result.enemyDefeated).toBe(true);
 	});
 });
 
 describe("endTurn", () => {
 	it("resets energy to ENERGY_PER_TURN", () => {
-		const state = createCombatState(15, RoomType.ENCOUNTER, Tier.ADDITION_BASIC, null);
+		const state = createCombatState(6, RoomType.ENCOUNTER, Tier.ADDITION_BASIC);
 		state.energy = 1;
 		const newState = endTurn(state);
 
@@ -286,7 +292,7 @@ describe("endTurn", () => {
 	});
 
 	it("increments turn number", () => {
-		const state = createCombatState(15, RoomType.ENCOUNTER, Tier.ADDITION_BASIC, null);
+		const state = createCombatState(6, RoomType.ENCOUNTER, Tier.ADDITION_BASIC);
 		const newState = endTurn(state);
 
 		expect(newState.turnNumber).toBe(2);

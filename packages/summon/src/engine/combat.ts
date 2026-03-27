@@ -1,11 +1,14 @@
 /**
  * Combat Logic
  *
- * Turn-based card combat system:
+ * Heart-based combat system:
  * - 3 energy per turn, 1 cost per card (V1)
  * - 5-card hand limit, unplayed cards persist
- * - Damage: full (matched/dormant), half (unmatched Tier 3+), full (EC override)
+ * - Damage: full heart (intent matched), half heart (intent missed), full heart (EC override)
  * - Stars: sole consequence model. No hero HP. No lose state. (DI-7)
+ *
+ * Hearts stored as half-heart units internally (integer math, no floats).
+ * 3 hearts = 6 units. Full heart hit = -2 units. Half heart hit = -1 unit.
  */
 
 import {
@@ -14,24 +17,28 @@ import {
 	type Problem,
 	RoomType,
 	STAR_AWARDS,
-	type ShapeType,
-	TIER_CONFIGS,
 	type Tier,
 } from "../shared/index.js";
 
+/** Damage for a full heart hit (2 half-heart units). */
+export const FULL_HEART = 2;
+
+/** Damage for a half heart hit (1 half-heart unit). */
+export const HALF_HEART = 1;
+
 /** Combat state for a single encounter. */
 export interface CombatState {
-	/** Current enemy HP */
-	enemyHp: number;
-	/** Max enemy HP (for display) */
-	enemyMaxHp: number;
+	/** Current enemy hearts (half-heart units) */
+	enemyHearts: number;
+	/** Max enemy hearts (half-heart units, for display) */
+	enemyMaxHearts: number;
 	/** Current energy available */
 	energy: number;
 	/** Cards in hand (managed externally, tracked here for count) */
 	hand: Problem[];
 	/** Room type for star calculation */
 	roomType: RoomType;
-	/** Current tier for damage/shape config */
+	/** Current tier for config */
 	tier: Tier;
 	/** Stars earned this encounter */
 	starsEarned: number;
@@ -39,20 +46,13 @@ export interface CombatState {
 	starsPossible: number;
 	/** Current turn number */
 	turnNumber: number;
-	/** Enemy shape pattern (null for dormant tiers) */
-	shapePattern: ShapeType[] | null;
-	/** Shapes matched this turn */
-	matchedShapes: ShapeType[];
 }
 
 /** Input for calculateDamage. */
 export interface DamageInput {
 	isCorrect: boolean;
-	isFirstAttempt: boolean;
+	intentMatched: boolean;
 	isErrorCorrection: boolean;
-	isShapeMatched: boolean;
-	shapeMatchingActive: boolean;
-	damageOnCorrect: number;
 }
 
 /** Input for calculateStarAward. */
@@ -69,6 +69,7 @@ export interface PlayCardInput {
 	isFirstAttempt: boolean;
 	isErrorCorrection: boolean;
 	submittedAnswer: number | null;
+	intentMatched: boolean;
 }
 
 /** Result of playing a card. */
@@ -81,14 +82,13 @@ export interface PlayCardResult {
 
 /** Create initial combat state for an encounter. */
 export function createCombatState(
-	enemyHp: number,
+	enemyHearts: number,
 	roomType: RoomType,
 	tier: Tier,
-	shapePattern: ShapeType[] | null,
 ): CombatState {
 	return {
-		enemyHp,
-		enemyMaxHp: enemyHp,
+		enemyHearts,
+		enemyMaxHearts: enemyHearts,
 		energy: ENERGY_PER_TURN,
 		hand: [],
 		roomType,
@@ -96,51 +96,30 @@ export function createCombatState(
 		starsEarned: 0,
 		starsPossible: 0,
 		turnNumber: 1,
-		shapePattern,
-		matchedShapes: [],
 	};
 }
 
 /** Check if a card can be played (enough energy and enemy alive). */
 export function canPlayCard(state: CombatState): boolean {
-	return state.energy >= CARD_COST && state.enemyHp > 0;
+	return state.energy >= CARD_COST && state.enemyHearts > 0;
 }
 
 /**
- * Calculate damage for a card play.
+ * Calculate damage for a card play (in half-heart units).
  *
- * - Incorrect: 0 damage
- * - Dormant tiers (1-2): full damage always
- * - EC cards: full damage always (DI override)
- * - Matched at Tier 3+: full damage
- * - Unmatched at Tier 3+: half damage (rounded down, min 1)
+ * - Incorrect: 0
+ * - EC card + correct: FULL_HEART (intent is hidden during EC)
+ * - Correct + intent matched: FULL_HEART
+ * - Correct + intent missed: HALF_HEART
  */
 export function calculateDamage(input: DamageInput): number {
 	if (!input.isCorrect) return 0;
-
-	// EC cards always deal full damage (DI override)
-	if (input.isErrorCorrection) return input.damageOnCorrect;
-
-	// Dormant tiers — full damage
-	if (!input.shapeMatchingActive) return input.damageOnCorrect;
-
-	// Active shape matching
-	if (input.isShapeMatched) return input.damageOnCorrect;
-
-	// Unmatched: half damage, rounded down, minimum 1
-	return Math.max(1, Math.floor(input.damageOnCorrect / 2));
+	if (input.isErrorCorrection) return FULL_HEART;
+	return input.intentMatched ? FULL_HEART : HALF_HEART;
 }
 
 /**
  * Calculate star award for an answer.
- *
- * Stars are the sole player-side consequence model:
- * - Standard encounter, first attempt: 1 star
- * - Mystery room, first attempt: 2 stars
- * - Boss, first attempt: 2 stars (boss uses MYSTERY room type)
- * - EC-corrected, standard: 0 stars
- * - EC-corrected, mystery: 1 star
- * - Incorrect: 0 stars
  */
 export function calculateStarAward(input: StarInput): number {
 	if (!input.isCorrect) return 0;
@@ -151,7 +130,6 @@ export function calculateStarAward(input: StarInput): number {
 			: STAR_AWARDS.ENCOUNTER_FIRST_ATTEMPT;
 	}
 
-	// Correct after error correction
 	return input.roomType === RoomType.MYSTERY
 		? STAR_AWARDS.MYSTERY_AFTER_EC
 		: STAR_AWARDS.ENCOUNTER_AFTER_EC;
@@ -161,19 +139,10 @@ export function calculateStarAward(input: StarInput): number {
  * Play a card — apply damage, award stars, update state.
  */
 export function playCard(state: CombatState, input: PlayCardInput): PlayCardResult {
-	const tierConfig = TIER_CONFIGS[state.tier];
-	const shapeMatchingActive = tierConfig.shapeMatchingActive;
-
-	// Determine if shape matched (simplified — full logic in UI layer)
-	const isShapeMatched = !shapeMatchingActive; // Dormant = always "matched"
-
 	const damage = calculateDamage({
 		isCorrect: input.isCorrect,
-		isFirstAttempt: input.isFirstAttempt,
+		intentMatched: input.intentMatched,
 		isErrorCorrection: input.isErrorCorrection,
-		isShapeMatched,
-		shapeMatchingActive,
-		damageOnCorrect: tierConfig.damageOnCorrect,
 	});
 
 	const starsAwarded = calculateStarAward({
@@ -182,17 +151,16 @@ export function playCard(state: CombatState, input: PlayCardInput): PlayCardResu
 		isFirstAttempt: input.isFirstAttempt,
 	});
 
-	// Max possible stars for this problem (first attempt value)
 	const maxStars =
 		state.roomType === RoomType.MYSTERY
 			? STAR_AWARDS.MYSTERY_FIRST_ATTEMPT
 			: STAR_AWARDS.ENCOUNTER_FIRST_ATTEMPT;
 
-	const newHp = Math.max(0, state.enemyHp - damage);
+	const newHearts = Math.max(0, state.enemyHearts - damage);
 
 	const newState: CombatState = {
 		...state,
-		enemyHp: newHp,
+		enemyHearts: newHearts,
 		energy: state.energy - CARD_COST,
 		starsEarned: state.starsEarned + starsAwarded,
 		starsPossible: state.starsPossible + maxStars,
@@ -202,7 +170,7 @@ export function playCard(state: CombatState, input: PlayCardInput): PlayCardResu
 		state: newState,
 		damage,
 		starsAwarded,
-		enemyDefeated: newHp <= 0,
+		enemyDefeated: newHearts <= 0,
 	};
 }
 
@@ -212,6 +180,5 @@ export function endTurn(state: CombatState): CombatState {
 		...state,
 		energy: ENERGY_PER_TURN,
 		turnNumber: state.turnNumber + 1,
-		matchedShapes: [],
 	};
 }
