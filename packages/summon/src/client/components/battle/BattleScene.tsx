@@ -91,7 +91,6 @@ export function BattleScene() {
 
 	// Sprite paths for enemies and hero
 	const STANDARD_ENEMIES = ["goblin", "slime", "skeleton", "spider", "bat", "golem", "mimic", "ghost", "cultist", "witch"];
-	const currentTier = useGameStore((s) => s.currentTier);
 	const currentNodeId = useGameStore((s) => s.runMap?.currentNodeId ?? 0);
 	const currentNodeType = useGameStore((s) => {
 		const map = s.runMap;
@@ -99,11 +98,17 @@ export function BattleScene() {
 		const node = map.nodes.find((n) => n.id === map.currentNodeId);
 		return node?.type ?? "fight";
 	});
+	const selectedAscensionId = useGameStore((s) => s.selectedAscensionId);
+	const currentMapIndex = useGameStore((s) => s.currentMapIndex);
+
+	// Bosses cycle: ascension 1 maps use bosses 1-3, ascension 2 uses 4-6, etc.
+	const bossOffset = ((selectedAscensionId - 1) % 2) * 3; // 0 or 3
+	const bossNumber = bossOffset + currentMapIndex + 1; // 1-6
 
 	const enemySrc = enemyHp <= 0
 		? null
 		: currentNodeType === "boss"
-			? `/sprites/enemies/boss-tier${currentTier}.png`
+			? `/sprites/enemies/boss-tier${bossNumber}.png`
 			: `/sprites/enemies/${STANDARD_ENEMIES[currentNodeId % STANDARD_ENEMIES.length]}.png`;
 	const heroSrc = "/sprites/hero/wizard-back.png";
 

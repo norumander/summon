@@ -128,12 +128,25 @@ export function TutorialFight() {
 	const [leadRetries, setLeadRetries] = useState(0);
 	const problemOffset = useRef(0);
 	const runningRef = useRef(false);
+	const cancelledRef = useRef(false);
+
+	// Cancel all async sequences on unmount
+	useEffect(() => {
+		cancelledRef.current = false;
+		return () => {
+			cancelledRef.current = true;
+			getAudioManager().stop();
+		};
+	}, []);
 
 	const currentProblemIndex = problemOffset.current + tutorialProblemIndex;
 	const currentProblem = useMemo(
 		() => totalProblems[currentProblemIndex] ?? totalProblems[0],
 		[totalProblems, currentProblemIndex],
 	);
+
+	/** Check if the tutorial has been cancelled — call before each async step. */
+	const isCancelled = () => cancelledRef.current;
 
 	// ─── The entire model phase sequence — one async function ──
 	const runModelSequence = useCallback(async () => {
@@ -146,6 +159,7 @@ export function TutorialFight() {
 		preloadProblems(totalProblems.slice(problemOffset.current, problemOffset.current + problemsInPhase));
 
 		for (let pi = 0; pi < problemsInPhase; pi++) {
+			if (isCancelled()) return;
 			const problem = totalProblems[problemOffset.current + pi];
 			if (!problem) break;
 
@@ -153,6 +167,7 @@ export function TutorialFight() {
 			if (pi === 0) {
 				setPhaseLabel("Watch This!");
 				await playClip(PHASE_CLIPS.model);
+				if (isCancelled()) return;
 				await delay(400);
 				setPhaseLabel(null);
 			}
@@ -163,18 +178,22 @@ export function TutorialFight() {
 			// Wait for DOM to paint the viz element
 			await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
 			await delay(500);
+			if (isCancelled()) return;
 
 			// NOW read problem aloud: "What is 4 + 4?"
 			await playClip(problemClipPath(problem));
+			if (isCancelled()) return;
 			await delay(300);
 
 			// Count with audio — each step: update count, play clip, pause
 			for (let i = 1; i <= problem.correctAnswer; i++) {
+				if (isCancelled()) return;
 				setVizState((prev) => prev ? { ...prev, count: i } : null);
 				await playClip(`/audio/counting/${numberToWord(i)}.mp3`);
 				await delay(pauseMs);
 			}
 
+			if (isCancelled()) return;
 			// Done
 			setVizState((prev) => prev ? { ...prev, done: true } : null);
 			await playClip(summaryClipPath(problem));
@@ -279,10 +298,12 @@ export function TutorialFight() {
 					await delay(300);
 					const pauseMs = PAUSE_MS.normal;
 					for (let i = 1; i <= problem.correctAnswer; i++) {
+						if (isCancelled()) return;
 						setRemodelViz((prev) => prev ? { ...prev, count: i } : null);
 						await playClip(`/audio/counting/${numberToWord(i)}.mp3`);
 						await delay(pauseMs);
 					}
+					if (isCancelled()) return;
 					setRemodelViz((prev) => prev ? { ...prev, done: true } : null);
 					await playClip(summaryClipPath(problem));
 					await delay(800);
@@ -347,10 +368,12 @@ export function TutorialFight() {
 					await delay(300);
 					const pauseMs = PAUSE_MS.normal;
 					for (let i = 1; i <= problem.correctAnswer; i++) {
+						if (isCancelled()) return;
 						setRemodelViz((prev) => prev ? { ...prev, count: i } : null);
 						await playClip(`/audio/counting/${numberToWord(i)}.mp3`);
 						await delay(pauseMs);
 					}
+					if (isCancelled()) return;
 					setRemodelViz((prev) => prev ? { ...prev, done: true } : null);
 					await playClip(summaryClipPath(problem));
 					await delay(800);
@@ -385,6 +408,7 @@ export function TutorialFight() {
 
 	// ─── Skip tutorial ────────────────────────────────────
 	const handleSkip = useCallback(() => {
+		cancelledRef.current = true;
 		getAudioManager().stop();
 		store.getState().completeTutorial();
 	}, [store]);
@@ -422,10 +446,10 @@ export function TutorialFight() {
 			// Count with audio
 			const pauseMs = PAUSE_MS.slow;
 			for (let i = 1; i <= problem.correctAnswer; i++) {
-				if (scaffoldCancelRef.current) return;
+				if (scaffoldCancelRef.current || isCancelled()) return;
 				setScaffoldViz((prev) => prev ? { ...prev, count: i } : null);
 				await playClip(`/audio/counting/${numberToWord(i)}.mp3`);
-				if (scaffoldCancelRef.current) return;
+				if (scaffoldCancelRef.current || isCancelled()) return;
 				await delay(pauseMs);
 			}
 
