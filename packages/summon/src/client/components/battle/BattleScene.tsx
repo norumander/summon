@@ -130,38 +130,46 @@ export function BattleScene() {
 				overflow: "hidden",
 			}}
 		>
-			{/* Ground tile under enemy — right:15% centers the tile on the enemy group */}
-			<img
-				src={groundSrc}
-				alt=""
+			{/* Ground tile under enemy — same position as enemy group, offset down */}
+			<div
 				style={{
 					position: "absolute",
-					top: "calc(15% + 60px)",
+					top: "15%",
 					right: "15%",
-					transform: "translateX(50%)",
-					width: 280,
-					height: "auto",
-					imageRendering: "pixelated",
-					opacity: 0.85,
+					display: "flex",
+					flexDirection: "column",
+					alignItems: "center",
 					zIndex: 1,
+					pointerEvents: "none",
+					paddingTop: 80,
 				}}
-			/>
-			{/* Ground tile under hero — left:15% centers the tile on the hero group */}
-			<img
-				src={groundSrc}
-				alt=""
+			>
+				<img
+					src={groundSrc}
+					alt=""
+					style={{ width: 280, height: "auto", imageRendering: "pixelated", opacity: 0.85 }}
+				/>
+			</div>
+			{/* Ground tile under hero — same position as hero group, offset down */}
+			<div
 				style={{
 					position: "absolute",
-					bottom: "calc(25% - 50px)",
+					bottom: "25%",
 					left: "15%",
-					transform: "translateX(-50%)",
-					width: 260,
-					height: "auto",
-					imageRendering: "pixelated",
-					opacity: 0.85,
+					display: "flex",
+					flexDirection: "column",
+					alignItems: "center",
 					zIndex: 1,
+					pointerEvents: "none",
+					paddingTop: 40,
 				}}
-			/>
+			>
+				<img
+					src={groundSrc}
+					alt=""
+					style={{ width: 260, height: "auto", imageRendering: "pixelated", opacity: 0.85 }}
+				/>
+			</div>
 
 			{/* Enemy group — intent, emoji, HP bar, all center-aligned */}
 			<div
