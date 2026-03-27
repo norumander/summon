@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest";
-import { numberToWord, problemToClipId, sentenceToClipId, countingClipId } from "./number-words.js";
+import { describe, expect, it } from "vitest";
+import { countingClipId, numberToWord, problemToClipId, sentenceToClipId } from "./number-words.js";
 
 describe("numberToWord", () => {
 	it("converts 1-20", () => {

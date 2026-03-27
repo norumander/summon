@@ -7,8 +7,8 @@
  * Listen to each, then update AUDIO_CONFIG.voiceId in audio-config.ts.
  */
 
+import { mkdirSync, writeFileSync } from "node:fs";
 import { ElevenLabsClient } from "elevenlabs";
-import { writeFileSync, mkdirSync } from "node:fs";
 
 const apiKey = process.env.ELEVENLABS_API_KEY;
 if (!apiKey) {
@@ -18,7 +18,8 @@ if (!apiKey) {
 
 const client = new ElevenLabsClient({ apiKey });
 
-const SAMPLE_TEXT = "Four plus four. One, two, three, four, five, six, seven, eight! Four plus four is eight!";
+const SAMPLE_TEXT =
+	"Four plus four. One, two, three, four, five, six, seven, eight! Four plus four is eight!";
 const OUTPUT_DIR = "scripts/voice-samples";
 
 // Candidate voices — warm, friendly, young adult
@@ -51,7 +52,9 @@ async function main() {
 	}
 
 	console.log("\n✅ Listen to samples in scripts/voice-samples/");
-	console.log("Then update AUDIO_CONFIG.voiceId in scripts/audio-config.ts with the chosen voice ID.");
+	console.log(
+		"Then update AUDIO_CONFIG.voiceId in scripts/audio-config.ts with the chosen voice ID.",
+	);
 }
 
 main().catch(console.error);

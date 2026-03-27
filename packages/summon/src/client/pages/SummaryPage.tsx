@@ -25,7 +25,9 @@ export function SummaryPage() {
 
 	// Play victory narration on mount
 	useEffect(() => {
-		const clip = metThreshold ? "/audio/navigation/amazing_run.mp3" : "/audio/navigation/great_run.mp3";
+		const clip = metThreshold
+			? "/audio/navigation/amazing_run.mp3"
+			: "/audio/navigation/great_run.mp3";
 		narration.play(clip).catch(() => {});
 	}, [metThreshold, narration]);
 

@@ -1,12 +1,12 @@
-import { useCallback, useRef, useState, type FormEvent } from "react";
+import { type FormEvent, useCallback, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
 	PROBLEMS_PER_TIER,
+	type PlacementTestState,
 	createPlacementTest,
 	generatePlacementProblem,
 	getPlacementResults,
 	submitPlacementAnswer,
-	type PlacementTestState,
 } from "../../engine/placement-test.js";
 import { Tier } from "../../shared/index.js";
 import { useGameStore } from "../state/game-store.js";
@@ -53,20 +53,14 @@ export function PlacementPage() {
 			setLastCorrect(isCorrect);
 			setPhase("feedback");
 
-			const newState = submitPlacementAnswer(
-				testState,
-				currentProblem,
-				answer,
-			);
+			const newState = submitPlacementAnswer(testState, currentProblem, answer);
 			setTestState(newState);
 
 			setTimeout(() => {
 				if (newState.isComplete) {
 					const results = getPlacementResults(newState);
 					if (results.passedTiers.length > 0) {
-						useGameStore
-							.getState()
-							.seedPlacementMastery(results.passedTiers);
+						useGameStore.getState().seedPlacementMastery(results.passedTiers);
 					}
 					setPhase("results");
 				} else {
@@ -106,9 +100,7 @@ export function PlacementPage() {
 						color: "var(--color-accent)",
 					}}
 				>
-					{results.passedTiers.length > 0
-						? "Great job!"
-						: "This is where your adventure begins!"}
+					{results.passedTiers.length > 0 ? "Great job!" : "This is where your adventure begins!"}
 				</h1>
 
 				<div
@@ -139,12 +131,8 @@ export function PlacementPage() {
 									opacity: tested ? 1 : 0.3,
 								}}
 							>
-								<span style={{ color: "var(--color-text)" }}>
-									{TIER_LABELS[tier]}
-								</span>
-								<span style={{ fontSize: "1.25rem" }}>
-									{tested ? (passed ? "✓" : "✗") : "—"}
-								</span>
+								<span style={{ color: "var(--color-text)" }}>{TIER_LABELS[tier]}</span>
+								<span style={{ fontSize: "1.25rem" }}>{tested ? (passed ? "✓" : "✗") : "—"}</span>
 							</div>
 						);
 					})}
@@ -258,9 +246,7 @@ export function PlacementPage() {
 				{phase === "feedback" ? (
 					<span
 						style={{
-							color: lastCorrect
-								? "var(--color-correct)"
-								: "var(--color-incorrect)",
+							color: lastCorrect ? "var(--color-correct)" : "var(--color-incorrect)",
 						}}
 					>
 						{lastCorrect ? "✓" : "✗"}
@@ -287,9 +273,7 @@ export function PlacementPage() {
 					pattern="[0-9]*"
 					value={inputValue}
 					onChange={(e) => {
-						const cleaned = e.target.value
-							.replace(/[^0-9]/g, "")
-							.slice(0, 3);
+						const cleaned = e.target.value.replace(/[^0-9]/g, "").slice(0, 3);
 						setInputValue(cleaned);
 					}}
 					onKeyDown={(e) => {
@@ -304,6 +288,7 @@ export function PlacementPage() {
 					}}
 					disabled={phase !== "testing"}
 					maxLength={3}
+					// biome-ignore lint/a11y/noAutofocus: intentional UX — focus the answer input when testing phase begins
 					autoFocus
 					autoComplete="off"
 					aria-label="Your answer"
@@ -329,14 +314,8 @@ export function PlacementPage() {
 						fontSize: "1.25rem",
 						fontWeight: 700,
 						borderRadius: "var(--radius-md)",
-						background:
-							inputValue.length > 0
-								? "var(--color-accent)"
-								: "var(--color-bg)",
-						color:
-							inputValue.length > 0
-								? "var(--color-bg)"
-								: "var(--color-text-muted)",
+						background: inputValue.length > 0 ? "var(--color-accent)" : "var(--color-bg)",
+						color: inputValue.length > 0 ? "var(--color-bg)" : "var(--color-text-muted)",
 						border: "2px solid var(--color-accent)",
 						cursor: inputValue.length > 0 ? "pointer" : "default",
 					}}

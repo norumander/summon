@@ -31,11 +31,20 @@ import { type AnswerResult, useGameStore } from "../../state/game-store.js";
 import { AnswerOverlay } from "./AnswerOverlay.js";
 import { triggerBattleAnim } from "./BattleScene.js";
 import { CardHand } from "./CardHand.js";
-import { type FeedbackItem, FeedbackToast, pickCorrectFeedback, pickWrongFeedback } from "./FeedbackToast.js";
+import {
+	type FeedbackItem,
+	FeedbackToast,
+	pickCorrectFeedback,
+	pickWrongFeedback,
+} from "./FeedbackToast.js";
 import { StarCounter } from "./StarCounter.js";
 
 /** Build the clip path for a problem's read-aloud. */
-function problemClipPath(problem: { operationType: string; operandA: number; operandB: number }): string {
+function problemClipPath(problem: {
+	operationType: string;
+	operandA: number;
+	operandB: number;
+}): string {
 	const isSub = problem.operationType?.includes("SUB");
 	const isMissing = problem.operationType === "MISSING_ADDEND";
 	const op = isSub ? "minus" : "plus";
@@ -69,12 +78,17 @@ export function BattleOverlay() {
 		if (lastComparisonRef.current === key) return;
 		lastComparisonRef.current = key;
 
-		const opKey = comparisonChallenge.operator === "greater" ? "bigger_than"
-			: comparisonChallenge.operator === "less" ? "smaller_than"
-			: "equal_to";
+		const opKey =
+			comparisonChallenge.operator === "greater"
+				? "bigger_than"
+				: comparisonChallenge.operator === "less"
+					? "smaller_than"
+					: "equal_to";
 		// Delay so feedback ("You got it!") finishes before the intent is read
 		const timer = setTimeout(() => {
-			narration.play(`/audio/comparison/${opKey}_${comparisonChallenge.targetNumber}.mp3`).catch(() => {});
+			narration
+				.play(`/audio/comparison/${opKey}_${comparisonChallenge.targetNumber}.mp3`)
+				.catch(() => {});
 		}, 1200);
 		return () => clearTimeout(timer);
 	}, [comparisonChallenge, narration]);
@@ -151,6 +165,7 @@ export function BattleOverlay() {
 	}, [store]);
 
 	// ─── Handle answer submission ───────────────────────
+	// biome-ignore lint/correctness/useExhaustiveDependencies: narration is a module-level singleton, play is stable
 	const handleAnswerSubmit = useCallback(
 		(
 			answer: number | null,

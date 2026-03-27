@@ -33,8 +33,8 @@ export function PlacementOfferPage() {
 					lineHeight: 1.6,
 				}}
 			>
-				Already know some math? Take a quick test to skip ahead to your level.
-				Or start from the beginning — it's up to you!
+				Already know some math? Take a quick test to skip ahead to your level. Or start from the
+				beginning — it's up to you!
 			</p>
 
 			<div

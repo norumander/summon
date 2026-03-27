@@ -34,10 +34,9 @@ export function CardHand({ hintedIndices = [] }: CardHandProps) {
 				const isHinted = hintedIndices.includes(i);
 
 				return (
-					<div
+					<button
+						type="button"
 						key={card.problem.problemId}
-						role="button"
-						tabIndex={0}
 						onClick={() => openAnswerOverlay(card.problem)}
 						onKeyDown={(e) => {
 							if (e.key === "Enter" || e.key === " ") {
@@ -64,6 +63,7 @@ export function CardHand({ hintedIndices = [] }: CardHandProps) {
 							alignItems: "center",
 							justifyContent: "center",
 							gap: "var(--space-xs)",
+							textAlign: "left",
 						}}
 					>
 						{card.problem.answerPosition === "LEFT" ? (
@@ -99,7 +99,7 @@ export function CardHand({ hintedIndices = [] }: CardHandProps) {
 								</span>
 							</>
 						)}
-					</div>
+					</button>
 				);
 			})}
 		</div>

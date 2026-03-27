@@ -21,9 +21,7 @@ export function RunMapView({ runMap, onSelectNode }: RunMapViewProps) {
 	const { nodes, currentNodeId } = runMap;
 	const currentNode = nodes.find((n) => n.id === currentNodeId);
 	const isCurrent = currentNode && !currentNode.completed && currentNode.type !== "tutorial";
-	const availableNodes = isCurrent
-		? [currentNodeId]
-		: currentNode?.nextNodes ?? [];
+	const availableNodes = isCurrent ? [currentNodeId] : (currentNode?.nextNodes ?? []);
 
 	const byId = (id: number) => nodes.find((n) => n.id === id);
 	const hasTutorial = nodes.some((n) => n.type === "tutorial");

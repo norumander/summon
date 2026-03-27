@@ -90,7 +90,18 @@ export function BattleScene() {
 	});
 
 	// Sprite paths for enemies and hero
-	const STANDARD_ENEMIES = ["goblin", "slime", "skeleton", "spider", "bat", "golem", "mimic", "ghost", "cultist", "witch"];
+	const STANDARD_ENEMIES = [
+		"goblin",
+		"slime",
+		"skeleton",
+		"spider",
+		"bat",
+		"golem",
+		"mimic",
+		"ghost",
+		"cultist",
+		"witch",
+	];
 	const currentNodeId = useGameStore((s) => s.runMap?.currentNodeId ?? 0);
 	const currentNodeType = useGameStore((s) => {
 		const map = s.runMap;
@@ -105,20 +116,34 @@ export function BattleScene() {
 	const bossOffset = ((selectedAscensionId - 1) % 2) * 3; // 0 or 3
 	const bossNumber = bossOffset + currentMapIndex + 1; // 1-6
 
-	const enemySrc = enemyHearts <= 0
-		? null
-		: currentNodeType === "boss"
-			? `/sprites/enemies/boss-tier${bossNumber}.png`
-			: `/sprites/enemies/${STANDARD_ENEMIES[currentNodeId % STANDARD_ENEMIES.length]}.png`;
+	const enemySrc =
+		enemyHearts <= 0
+			? null
+			: currentNodeType === "boss"
+				? `/sprites/enemies/boss-tier${bossNumber}.png`
+				: `/sprites/enemies/${STANDARD_ENEMIES[currentNodeId % STANDARD_ENEMIES.length]}.png`;
 	const heroSrc = "/sprites/hero/wizard-back.png";
 
 	// Ground tiles cycle through 15 backgrounds per map
 	const GROUND_TILES = [
-		"grass", "dry", "rock", "ice", "crystal",
-		"sand", "volcanic", "pond", "forest", "beach",
-		"cloud", "runes", "gears", "mushroom", "void",
+		"grass",
+		"dry",
+		"rock",
+		"ice",
+		"crystal",
+		"sand",
+		"volcanic",
+		"pond",
+		"forest",
+		"beach",
+		"cloud",
+		"runes",
+		"gears",
+		"mushroom",
+		"void",
 	];
-	const groundIndex = ((selectedAscensionId - 1) * 3 + currentMapIndex + currentNodeId) % GROUND_TILES.length;
+	const groundIndex =
+		((selectedAscensionId - 1) * 3 + currentMapIndex + currentNodeId) % GROUND_TILES.length;
 	const groundSrc = `/sprites/backgrounds/${GROUND_TILES[groundIndex]}.png`;
 	const backdropSrc = `/sprites/backgrounds/backdrop-${GROUND_TILES[groundIndex]}.png`;
 
@@ -198,7 +223,12 @@ export function BattleScene() {
 					{Array.from({ length: Math.ceil(enemyMaxHearts / 2) }).map((_, i) => {
 						const unitIndex = i * 2;
 						const remaining = enemyHearts - unitIndex;
-						const src = remaining >= 2 ? "/sprites/ui/full.png" : remaining === 1 ? "/sprites/ui/half.png" : "/sprites/ui/empty.png";
+						const src =
+							remaining >= 2
+								? "/sprites/ui/full.png"
+								: remaining === 1
+									? "/sprites/ui/half.png"
+									: "/sprites/ui/empty.png";
 						return (
 							<img
 								key={i}
@@ -215,13 +245,18 @@ export function BattleScene() {
 				</div>
 
 				{/* Enemy sprite */}
-				<div style={{
-					transition: "transform 0.15s ease-out, opacity 0.3s ease-out",
-					...(animState === "enemy-attack" ? { transform: "translateX(-60px) translateY(20px)" } :
-						animState === "enemy-hit" ? { transform: "translateX(20px) rotate(-8deg)" } :
-						animState === "enemy-defeat" ? { transform: "scale(0.3) rotate(30deg)", opacity: 0 } :
-						{}),
-				}}>
+				<div
+					style={{
+						transition: "transform 0.15s ease-out, opacity 0.3s ease-out",
+						...(animState === "enemy-attack"
+							? { transform: "translateX(-60px) translateY(20px)" }
+							: animState === "enemy-hit"
+								? { transform: "translateX(20px) rotate(-8deg)" }
+								: animState === "enemy-defeat"
+									? { transform: "scale(0.3) rotate(30deg)", opacity: 0 }
+									: {}),
+					}}
+				>
 					{enemySrc ? (
 						<img
 							src={enemySrc}
@@ -238,7 +273,6 @@ export function BattleScene() {
 						<span style={{ fontSize: "4rem" }}>💥</span>
 					)}
 				</div>
-
 			</div>
 
 			{/* Hero group — sprite + name, center-aligned */}
@@ -271,13 +305,18 @@ export function BattleScene() {
 						pointerEvents: "none",
 					}}
 				/>
-				<div style={{
-					transition: "transform 0.15s ease-out",
-					...(animState === "hero-attack" ? { transform: "translateX(80px) translateY(-20px)" } :
-						animState === "hero-dodge" ? { transform: "translateX(-30px) translateY(-15px)" } :
-						animState === "hero-ouch" ? { transform: "translateX(10px) rotate(10deg)" } :
-						{}),
-				}}>
+				<div
+					style={{
+						transition: "transform 0.15s ease-out",
+						...(animState === "hero-attack"
+							? { transform: "translateX(80px) translateY(-20px)" }
+							: animState === "hero-dodge"
+								? { transform: "translateX(-30px) translateY(-15px)" }
+								: animState === "hero-ouch"
+									? { transform: "translateX(10px) rotate(10deg)" }
+									: {}),
+					}}
+				>
 					<img
 						src={heroSrc}
 						alt="Hero"
@@ -288,10 +327,7 @@ export function BattleScene() {
 						}}
 					/>
 				</div>
-				<div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)" }}>
-					You
-				</div>
-
+				<div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)" }}>You</div>
 			</div>
 
 			{/* Damage float */}

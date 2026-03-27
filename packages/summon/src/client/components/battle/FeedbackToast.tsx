@@ -15,11 +15,7 @@ const CORRECT_CLIPS = [
 	"/audio/ui/you_got_it.mp3",
 	"/audio/ui/nice_job.mp3",
 ];
-const WRONG_CLIPS = [
-	"/audio/ui/not_quite.mp3",
-	"/audio/ui/try_again.mp3",
-	"/audio/ui/almost.mp3",
-];
+const WRONG_CLIPS = ["/audio/ui/not_quite.mp3", "/audio/ui/try_again.mp3", "/audio/ui/almost.mp3"];
 
 export interface FeedbackItem {
 	text: string;

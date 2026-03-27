@@ -95,6 +95,7 @@ export function AnswerOverlay({ onSubmit, scaffold }: AnswerOverlayProps) {
 	const problemDisplay = currentProblem.problemText;
 
 	return (
+		// biome-ignore lint/a11y/useKeyWithClickEvents: overlay backdrop dismissal is mouse-only by design
 		<div
 			onClick={() => {
 				getAudioManager().stop();
@@ -111,6 +112,7 @@ export function AnswerOverlay({ onSubmit, scaffold }: AnswerOverlayProps) {
 				cursor: "pointer",
 			}}
 		>
+			{/* biome-ignore lint/a11y/useKeyWithClickEvents: form handles keyboard via onSubmit */}
 			<form
 				onSubmit={handleSubmit}
 				onClick={(e) => e.stopPropagation()}

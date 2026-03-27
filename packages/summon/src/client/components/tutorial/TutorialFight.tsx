@@ -23,7 +23,12 @@ import { useGameStore } from "../../state/game-store.js";
 import { AnswerOverlay } from "../battle/AnswerOverlay.js";
 import { BattleScene, triggerBattleAnim } from "../battle/BattleScene.js";
 import { CardHand } from "../battle/CardHand.js";
-import { type FeedbackItem, FeedbackToast, pickCorrectFeedback, pickWrongFeedback } from "../battle/FeedbackToast.js";
+import {
+	type FeedbackItem,
+	FeedbackToast,
+	pickCorrectFeedback,
+	pickWrongFeedback,
+} from "../battle/FeedbackToast.js";
 import { StarCounter } from "../battle/StarCounter.js";
 import { MathVisualization } from "./MathVisualization.js";
 
@@ -88,7 +93,9 @@ function preloadProblems(problems: Problem[]) {
 			paths.push(`/audio/counting/${numberToWord(i)}.mp3`);
 		}
 	}
-	getAudioManager().preload([...new Set(paths)]).catch(() => {});
+	getAudioManager()
+		.preload([...new Set(paths)])
+		.catch(() => {});
 }
 
 // ─── Component ────────────────────────────────────────
@@ -149,6 +156,7 @@ export function TutorialFight() {
 	const isCancelled = () => cancelledRef.current;
 
 	// ─── The entire model phase sequence — one async function ──
+	// biome-ignore lint/correctness/useExhaustiveDependencies: isCancelled is ref-based and intentionally stable
 	const runModelSequence = useCallback(async () => {
 		const state = store.getState();
 		const problemsInPhase = state.tutorialProblemsInPhase;
@@ -156,7 +164,9 @@ export function TutorialFight() {
 		const pauseMs = PAUSE_MS[speed] ?? 300;
 
 		// Preload
-		preloadProblems(totalProblems.slice(problemOffset.current, problemOffset.current + problemsInPhase));
+		preloadProblems(
+			totalProblems.slice(problemOffset.current, problemOffset.current + problemsInPhase),
+		);
 
 		for (let pi = 0; pi < problemsInPhase; pi++) {
 			if (isCancelled()) return;
@@ -188,14 +198,14 @@ export function TutorialFight() {
 			// Count with audio — each step: update count, play clip, pause
 			for (let i = 1; i <= problem.correctAnswer; i++) {
 				if (isCancelled()) return;
-				setVizState((prev) => prev ? { ...prev, count: i } : null);
+				setVizState((prev) => (prev ? { ...prev, count: i } : null));
 				await playClip(`/audio/counting/${numberToWord(i)}.mp3`);
 				await delay(pauseMs);
 			}
 
 			if (isCancelled()) return;
 			// Done
-			setVizState((prev) => prev ? { ...prev, done: true } : null);
+			setVizState((prev) => (prev ? { ...prev, done: true } : null));
 			await playClip(summaryClipPath(problem));
 			await delay(500);
 
@@ -244,6 +254,7 @@ export function TutorialFight() {
 	}, [tutorialPhase]);
 
 	// ─── Lead answer handler ──────────────────────────────
+	// biome-ignore lint/correctness/useExhaustiveDependencies: isCancelled is ref-based and intentionally stable
 	const handleLeadAnswer = useCallback(
 		(answer: number | null, _responseTimeMs: number, _hadInput: boolean, _wasTimeout: boolean) => {
 			const problem = store.getState().currentProblem ?? currentProblem;
@@ -299,12 +310,12 @@ export function TutorialFight() {
 					const pauseMs = PAUSE_MS.normal;
 					for (let i = 1; i <= problem.correctAnswer; i++) {
 						if (isCancelled()) return;
-						setRemodelViz((prev) => prev ? { ...prev, count: i } : null);
+						setRemodelViz((prev) => (prev ? { ...prev, count: i } : null));
 						await playClip(`/audio/counting/${numberToWord(i)}.mp3`);
 						await delay(pauseMs);
 					}
 					if (isCancelled()) return;
-					setRemodelViz((prev) => prev ? { ...prev, done: true } : null);
+					setRemodelViz((prev) => (prev ? { ...prev, done: true } : null));
 					await playClip(summaryClipPath(problem));
 					await delay(800);
 					setRemodelProblem(null);
@@ -316,6 +327,7 @@ export function TutorialFight() {
 	);
 
 	// ─── Test answer handler ──────────────────────────────
+	// biome-ignore lint/correctness/useExhaustiveDependencies: isCancelled is ref-based and intentionally stable
 	const handleTestAnswer = useCallback(
 		(answer: number | null, _responseTimeMs: number, _hadInput: boolean, _wasTimeout: boolean) => {
 			const problem = store.getState().currentProblem ?? currentProblem;
@@ -369,12 +381,12 @@ export function TutorialFight() {
 					const pauseMs = PAUSE_MS.normal;
 					for (let i = 1; i <= problem.correctAnswer; i++) {
 						if (isCancelled()) return;
-						setRemodelViz((prev) => prev ? { ...prev, count: i } : null);
+						setRemodelViz((prev) => (prev ? { ...prev, count: i } : null));
 						await playClip(`/audio/counting/${numberToWord(i)}.mp3`);
 						await delay(pauseMs);
 					}
 					if (isCancelled()) return;
-					setRemodelViz((prev) => prev ? { ...prev, done: true } : null);
+					setRemodelViz((prev) => (prev ? { ...prev, done: true } : null));
 					await playClip(summaryClipPath(problem));
 					await delay(800);
 					setRemodelProblem(null);
@@ -419,6 +431,7 @@ export function TutorialFight() {
 	const scaffoldCancelRef = useRef(false);
 	const scaffoldRunningRef = useRef<string>("");
 
+	// biome-ignore lint/correctness/useExhaustiveDependencies: isCancelled is ref-based and intentionally stable
 	useEffect(() => {
 		if (tutorialPhase !== "lead" || !answerOverlayOpen || !storeProblem) {
 			setScaffoldViz(null);
@@ -446,14 +459,14 @@ export function TutorialFight() {
 			const pauseMs = PAUSE_MS.slow;
 			for (let i = 1; i <= problem.correctAnswer; i++) {
 				if (scaffoldCancelRef.current || isCancelled()) return;
-				setScaffoldViz((prev) => prev ? { ...prev, count: i } : null);
+				setScaffoldViz((prev) => (prev ? { ...prev, count: i } : null));
 				await playClip(`/audio/counting/${numberToWord(i)}.mp3`);
 				if (scaffoldCancelRef.current || isCancelled()) return;
 				await delay(pauseMs);
 			}
 
 			if (scaffoldCancelRef.current) return;
-			setScaffoldViz((prev) => prev ? { ...prev, done: true } : null);
+			setScaffoldViz((prev) => (prev ? { ...prev, done: true } : null));
 			await playClip(summaryClipPath(problem));
 		})();
 

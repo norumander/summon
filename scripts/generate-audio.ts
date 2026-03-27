@@ -12,16 +12,33 @@
  *   packages/summon/src/client/audio/audio-manifest.ts — typed clip registry
  */
 
-import { ElevenLabsClient } from "elevenlabs";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
+import { ElevenLabsClient } from "elevenlabs";
 import { AUDIO_CONFIG } from "./audio-config.js";
 
 const WORDS = [
 	"",
-	"one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
-	"eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen",
-	"nineteen", "twenty",
+	"one",
+	"two",
+	"three",
+	"four",
+	"five",
+	"six",
+	"seven",
+	"eight",
+	"nine",
+	"ten",
+	"eleven",
+	"twelve",
+	"thirteen",
+	"fourteen",
+	"fifteen",
+	"sixteen",
+	"seventeen",
+	"eighteen",
+	"nineteen",
+	"twenty",
 ];
 
 interface ClipEntry {
@@ -32,7 +49,10 @@ interface ClipEntry {
 }
 
 const PUBLIC_DIR = resolve(import.meta.dirname ?? __dirname, "../packages/summon/public/audio");
-const MANIFEST_PATH = resolve(import.meta.dirname ?? __dirname, "../packages/summon/src/client/audio/audio-manifest.ts");
+const MANIFEST_PATH = resolve(
+	import.meta.dirname ?? __dirname,
+	"../packages/summon/src/client/audio/audio-manifest.ts",
+);
 
 // Tier configs inlined to avoid import resolution issues with tsx
 const TIERS = [

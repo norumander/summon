@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { Tier } from "../shared/index.js";
 import {
 	PASS_THRESHOLD,
 	PROBLEMS_PER_TIER,
@@ -7,7 +8,6 @@ import {
 	getPlacementResults,
 	submitPlacementAnswer,
 } from "./placement-test.js";
-import { Tier } from "../shared/index.js";
 
 describe("placement-test", () => {
 	it("initializes at Tier 1 with clean state", () => {

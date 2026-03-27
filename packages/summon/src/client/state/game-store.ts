@@ -519,19 +519,18 @@ export const useGameStore = create<GameStoreState & GameStoreActions>((set) => (
 			}
 
 			const tierOrder = [
-				Tier.ADDITION_BASIC, Tier.ADDITION_ADVANCED, Tier.MISSING_ADDEND,
-				Tier.SUBTRACTION_BASIC, Tier.SUBTRACTION_ADVANCED, Tier.MIXED,
+				Tier.ADDITION_BASIC,
+				Tier.ADDITION_ADVANCED,
+				Tier.MISSING_ADDEND,
+				Tier.SUBTRACTION_BASIC,
+				Tier.SUBTRACTION_ADVANCED,
+				Tier.MIXED,
 			];
-			const highestPassedIndex = Math.max(
-				...passedTiers.map((t) => tierOrder.indexOf(t)),
-			);
-			const nextTier =
-				tierOrder[highestPassedIndex + 1] ?? tierOrder[highestPassedIndex];
+			const highestPassedIndex = Math.max(...passedTiers.map((t) => tierOrder.indexOf(t)));
+			const nextTier = tierOrder[highestPassedIndex + 1] ?? tierOrder[highestPassedIndex];
 
 			const ascensionIds = passedTiers.map((t) => Number(t));
-			const newCleared = [
-				...new Set([...state.clearedAscensionIds, ...ascensionIds]),
-			];
+			const newCleared = [...new Set([...state.clearedAscensionIds, ...ascensionIds])];
 
 			return {
 				progress: {

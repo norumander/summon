@@ -307,9 +307,7 @@ describe("useGameStore", () => {
 		});
 
 		it("seedPlacementMastery marks passed tiers as mastered", () => {
-			useGameStore
-				.getState()
-				.seedPlacementMastery([Tier.ADDITION_BASIC, Tier.ADDITION_ADVANCED]);
+			useGameStore.getState().seedPlacementMastery([Tier.ADDITION_BASIC, Tier.ADDITION_ADVANCED]);
 
 			const progress = useGameStore.getState().progress!;
 			const t1 = progress.tierMastery[Tier.ADDITION_BASIC];
@@ -326,21 +324,13 @@ describe("useGameStore", () => {
 		it("seedPlacementMastery sets currentActiveTier to tier after highest passed", () => {
 			useGameStore
 				.getState()
-				.seedPlacementMastery([
-					Tier.ADDITION_BASIC,
-					Tier.ADDITION_ADVANCED,
-					Tier.MISSING_ADDEND,
-				]);
+				.seedPlacementMastery([Tier.ADDITION_BASIC, Tier.ADDITION_ADVANCED, Tier.MISSING_ADDEND]);
 
-			expect(useGameStore.getState().progress!.currentActiveTier).toBe(
-				Tier.SUBTRACTION_BASIC,
-			);
+			expect(useGameStore.getState().progress!.currentActiveTier).toBe(Tier.SUBTRACTION_BASIC);
 		});
 
 		it("seedPlacementMastery unlocks corresponding ascensions", () => {
-			useGameStore
-				.getState()
-				.seedPlacementMastery([Tier.ADDITION_BASIC, Tier.ADDITION_ADVANCED]);
+			useGameStore.getState().seedPlacementMastery([Tier.ADDITION_BASIC, Tier.ADDITION_ADVANCED]);
 
 			const cleared = useGameStore.getState().clearedAscensionIds;
 			expect(cleared).toContain(1);

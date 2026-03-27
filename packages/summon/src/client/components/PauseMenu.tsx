@@ -4,7 +4,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { getAudioManager } from "../audio/audio-manager.js";
 import { useGameStore } from "../state/game-store.js";
 
@@ -35,6 +35,7 @@ export function PauseMenu() {
 	}, [handleKeyDown]);
 
 	// Close menu on route change
+	// biome-ignore lint/correctness/useExhaustiveDependencies: location.pathname is the trigger for closing the menu on navigation
 	useEffect(() => {
 		setOpen(false);
 	}, [location.pathname]);
@@ -42,6 +43,7 @@ export function PauseMenu() {
 	if (!open || !isGameScreen) return null;
 
 	return (
+		// biome-ignore lint/a11y/useKeyWithClickEvents: modal backdrop dismissal is mouse-only by design
 		<div
 			onClick={() => setOpen(false)}
 			style={{
@@ -54,6 +56,7 @@ export function PauseMenu() {
 				zIndex: 1000,
 			}}
 		>
+			{/* biome-ignore lint/a11y/useKeyWithClickEvents: click containment div, not interactive */}
 			<div
 				onClick={(e) => e.stopPropagation()}
 				style={{

@@ -71,10 +71,7 @@ export function generatePlacementProblem(state: PlacementTestState): Problem {
 		switch (state.currentTier) {
 			case Tier.ADDITION_BASIC:
 				if (operandA + operandB > 10) {
-					operandB = randInt(
-						config.minOperandB,
-						Math.max(config.minOperandB, 10 - operandA),
-					);
+					operandB = randInt(config.minOperandB, Math.max(config.minOperandB, 10 - operandA));
 				}
 				correctAnswer = operandA + operandB;
 				problemText = `${operandA} + ${operandB}`;
@@ -82,16 +79,10 @@ export function generatePlacementProblem(state: PlacementTestState): Problem {
 
 			case Tier.ADDITION_ADVANCED:
 				if (operandA + operandB < 11) {
-					operandB = randInt(
-						Math.max(config.minOperandB, 11 - operandA),
-						config.maxOperandB,
-					);
+					operandB = randInt(Math.max(config.minOperandB, 11 - operandA), config.maxOperandB);
 				}
 				if (operandA + operandB > 18) {
-					operandB = randInt(
-						config.minOperandB,
-						Math.max(config.minOperandB, 18 - operandA),
-					);
+					operandB = randInt(config.minOperandB, Math.max(config.minOperandB, 18 - operandA));
 				}
 				correctAnswer = operandA + operandB;
 				problemText = `${operandA} + ${operandB}`;
@@ -99,30 +90,22 @@ export function generatePlacementProblem(state: PlacementTestState): Problem {
 
 			case Tier.MISSING_ADDEND:
 				if (operandA + operandB > 20) {
-					operandB = randInt(
-						config.minOperandB,
-						Math.max(config.minOperandB, 20 - operandA),
-					);
+					operandB = randInt(config.minOperandB, Math.max(config.minOperandB, 20 - operandA));
 				}
 				correctAnswer = operandA;
 				problemText = `? + ${operandB} = ${operandA + operandB}`;
 				break;
 
 			case Tier.SUBTRACTION_BASIC:
-				if (operandA < operandB)
-					[operandA, operandB] = [operandB, operandA];
-				if (operandA - operandB > 10)
-					operandB = operandA - randInt(1, 10);
+				if (operandA < operandB) [operandA, operandB] = [operandB, operandA];
+				if (operandA - operandB > 10) operandB = operandA - randInt(1, 10);
 				correctAnswer = operandA - operandB;
 				problemText = `${operandA} - ${operandB}`;
 				break;
 
 			case Tier.SUBTRACTION_ADVANCED:
 				operandA = randInt(11, 18);
-				operandB = randInt(
-					config.minOperandB,
-					Math.min(config.maxOperandB, operandA - 2),
-				);
+				operandB = randInt(config.minOperandB, Math.min(config.maxOperandB, operandA - 2));
 				correctAnswer = operandA - operandB;
 				problemText = `${operandA} - ${operandB}`;
 				break;
@@ -133,8 +116,7 @@ export function generatePlacementProblem(state: PlacementTestState): Problem {
 					correctAnswer = operandA + operandB;
 					problemText = `${operandA} + ${operandB}`;
 				} else {
-					if (operandA < operandB)
-						[operandA, operandB] = [operandB, operandA];
+					if (operandA < operandB) [operandA, operandB] = [operandB, operandA];
 					correctAnswer = operandA - operandB;
 					problemText = `${operandA} - ${operandB}`;
 				}
@@ -230,9 +212,7 @@ export function submitPlacementAnswer(
 /**
  * Get the final placement results.
  */
-export function getPlacementResults(
-	state: PlacementTestState,
-): PlacementResults {
+export function getPlacementResults(state: PlacementTestState): PlacementResults {
 	const passedTiers: Tier[] = [];
 	for (const tier of TIER_ORDER) {
 		if (state.results.get(tier) === true) {
@@ -244,8 +224,7 @@ export function getPlacementResults(
 
 	return {
 		passedTiers,
-		highestTierPassed:
-			passedTiers.length > 0 ? passedTiers[passedTiers.length - 1] : null,
+		highestTierPassed: passedTiers.length > 0 ? passedTiers[passedTiers.length - 1] : null,
 	};
 }
 

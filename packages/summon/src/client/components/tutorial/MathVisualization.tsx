@@ -35,7 +35,9 @@ export function MathVisualization({
 	}
 
 	if (type === "hp-subtract") {
-		return <SubtractViz total={operandA} remove={operandB} count={count} answer={answer} done={done} />;
+		return (
+			<SubtractViz total={operandA} remove={operandB} count={count} answer={answer} done={done} />
+		);
 	}
 
 	if (type === "hp-gap") {
@@ -77,8 +79,17 @@ function StarCountViz({
 						const starNum = i + 1;
 						const lit = starNum <= count;
 						return (
-							<div key={`a-${i}`} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
-								<span style={{ fontSize: "1.25rem", opacity: lit ? 1 : 0.3, transition: "opacity 0.2s" }}>
+							<div
+								key={`a-${i}`}
+								style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}
+							>
+								<span
+									style={{
+										fontSize: "1.25rem",
+										opacity: lit ? 1 : 0.3,
+										transition: "opacity 0.2s",
+									}}
+								>
 									⭐
 								</span>
 								<span
@@ -95,14 +106,25 @@ function StarCountViz({
 						);
 					})}
 				</div>
-				<span style={{ color: "var(--color-text-muted)", fontSize: "1.25rem", marginTop: 2 }}>+</span>
+				<span style={{ color: "var(--color-text-muted)", fontSize: "1.25rem", marginTop: 2 }}>
+					+
+				</span>
 				<div style={{ display: "flex", gap: 4 }}>
 					{Array.from({ length: operandB }, (_, i) => {
 						const starNum = operandA + i + 1;
 						const lit = starNum <= count;
 						return (
-							<div key={`b-${i}`} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
-								<span style={{ fontSize: "1.25rem", opacity: lit ? 1 : 0.3, transition: "opacity 0.2s" }}>
+							<div
+								key={`b-${i}`}
+								style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}
+							>
+								<span
+									style={{
+										fontSize: "1.25rem",
+										opacity: lit ? 1 : 0.3,
+										transition: "opacity 0.2s",
+									}}
+								>
 									⭐
 								</span>
 								<span

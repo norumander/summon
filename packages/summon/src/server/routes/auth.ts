@@ -121,7 +121,9 @@ export async function registerAuthRoutes(app: FastifyInstance): Promise<void> {
 	 */
 	app.post("/auth/demo", async (_request, reply) => {
 		if (process.env.NODE_ENV === "production") {
-			return reply.code(404).send({ success: false, error: { code: "NOT_FOUND", message: "Not found" } });
+			return reply
+				.code(404)
+				.send({ success: false, error: { code: "NOT_FOUND", message: "Not found" } });
 		}
 
 		const DEMO_EMAIL = "demo@summon.dev";
@@ -145,7 +147,10 @@ export async function registerAuthRoutes(app: FastifyInstance): Promise<void> {
 			user = newUser;
 			isNewUser = true;
 		} else {
-			await app.db.update(users).set({ lastActiveAt: new Date() }).where(eq(users.userId, user.userId));
+			await app.db
+				.update(users)
+				.set({ lastActiveAt: new Date() })
+				.where(eq(users.userId, user.userId));
 		}
 
 		const authUser: AuthUser = {

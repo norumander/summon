@@ -9,7 +9,7 @@
  * Auto-dismisses after 5 seconds. Multiple toasts stack.
  */
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 
 interface ToastMessage {
 	id: number;
