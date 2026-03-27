@@ -135,7 +135,7 @@ export function BattleScene() {
 				style={{
 					position: "absolute",
 					top: "15%",
-					left: "15%",
+					right: "15%",
 					display: "flex",
 					flexDirection: "column",
 					alignItems: "center",
@@ -219,6 +219,7 @@ export function BattleScene() {
 								height: "auto",
 								imageRendering: "pixelated",
 								filter: animState === "enemy-hit" ? "brightness(2)" : "none",
+								transform: "scaleX(-1)",
 							}}
 						/>
 					) : (
@@ -233,7 +234,7 @@ export function BattleScene() {
 				style={{
 					position: "absolute",
 					bottom: "25%",
-					right: "15%",
+					left: "15%",
 					display: "flex",
 					flexDirection: "column",
 					alignItems: "center",
@@ -288,7 +289,7 @@ export function BattleScene() {
 					style={{
 						position: "absolute",
 						top: "18%",
-						left: "22%",
+						right: "22%",
 						fontSize: "1.5rem",
 						fontWeight: 700,
 						color: "var(--color-accent)",
