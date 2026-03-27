@@ -187,43 +187,45 @@ export function HomePage() {
 
 			{/* Sign out */}
 			{DEMO_SKIP_FIGHT && (
-				<button
-					type="button"
-					onClick={() => {
-						useGameStore.getState().resetPlacement();
-						navigate("/placement");
-					}}
-					style={{
-						padding: "var(--space-sm) var(--space-md)",
-						fontSize: "var(--font-size-small)",
-						background: "rgba(255, 255, 255, 0.05)",
-						color: "var(--color-text-muted)",
-						borderRadius: "var(--radius-sm)",
-						border: "1px solid var(--color-text-muted)",
-						opacity: 0.6,
-						cursor: "pointer",
-					}}
-				>
-					Retake Placement Test (demo)
-				</button>
-				<button
-					type="button"
-					onClick={() => {
-						useGameStore.getState().resetPlacement();
-					}}
-					style={{
-						padding: "var(--space-sm) var(--space-md)",
-						fontSize: "var(--font-size-small)",
-						background: "rgba(255, 255, 255, 0.05)",
-						color: "var(--color-text-muted)",
-						borderRadius: "var(--radius-sm)",
-						border: "1px solid var(--color-text-muted)",
-						opacity: 0.6,
-						cursor: "pointer",
-					}}
-				>
-					Reset Progress (demo)
-				</button>
+				<>
+					<button
+						type="button"
+						onClick={() => {
+							useGameStore.getState().resetPlacement();
+							navigate("/placement");
+						}}
+						style={{
+							padding: "var(--space-sm) var(--space-md)",
+							fontSize: "var(--font-size-small)",
+							background: "rgba(255, 255, 255, 0.05)",
+							color: "var(--color-text-muted)",
+							borderRadius: "var(--radius-sm)",
+							border: "1px solid var(--color-text-muted)",
+							opacity: 0.6,
+							cursor: "pointer",
+						}}
+					>
+						Retake Placement Test (demo)
+					</button>
+					<button
+						type="button"
+						onClick={() => {
+							useGameStore.getState().resetPlacement();
+						}}
+						style={{
+							padding: "var(--space-sm) var(--space-md)",
+							fontSize: "var(--font-size-small)",
+							background: "rgba(255, 255, 255, 0.05)",
+							color: "var(--color-text-muted)",
+							borderRadius: "var(--radius-sm)",
+							border: "1px solid var(--color-text-muted)",
+							opacity: 0.6,
+							cursor: "pointer",
+						}}
+					>
+						Reset Progress (demo)
+					</button>
+				</>
 			)}
 			<button
 				type="button"
