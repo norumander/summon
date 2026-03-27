@@ -120,6 +120,7 @@ export function BattleScene() {
 	];
 	const groundIndex = ((selectedAscensionId - 1) * 3 + currentMapIndex + currentNodeId) % GROUND_TILES.length;
 	const groundSrc = `/sprites/backgrounds/${GROUND_TILES[groundIndex]}.png`;
+	const backdropSrc = `/sprites/backgrounds/backdrop-${GROUND_TILES[groundIndex]}.jpg`;
 
 	return (
 		<div
@@ -130,6 +131,20 @@ export function BattleScene() {
 				overflow: "hidden",
 			}}
 		>
+			{/* Full-screen backdrop */}
+			<img
+				src={backdropSrc}
+				alt=""
+				style={{
+					position: "absolute",
+					inset: 0,
+					width: "100%",
+					height: "100%",
+					objectFit: "cover",
+					zIndex: 0,
+					opacity: 0.7,
+				}}
+			/>
 			{/* Enemy group — intent, HP bar, sprite, ground tile */}
 			<div
 				style={{
