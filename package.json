@@ -19,7 +19,8 @@
 		"start": "docker compose up -d && pnpm db:migrate && concurrently \"pnpm dev:server\" \"pnpm dev\""
 	},
 	"devDependencies": {
-		"@biomejs/biome": "^1.9.0"
+		"@biomejs/biome": "^1.9.0",
+		"concurrently": "^9.2.1"
 	},
 	"packageManager": "pnpm@9.15.0",
 	"engines": {

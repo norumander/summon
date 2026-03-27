@@ -20,16 +20,22 @@ interface RunMapViewProps {
 export function RunMapView({ runMap, onSelectNode }: RunMapViewProps) {
 	const { nodes, currentNodeId } = runMap;
 	const currentNode = nodes.find((n) => n.id === currentNodeId);
-	const availableNodes = currentNode?.nextNodes ?? [];
+	const isCurrent = currentNode && !currentNode.completed && currentNode.type !== "tutorial";
+	const availableNodes = isCurrent
+		? [currentNodeId]
+		: currentNode?.nextNodes ?? [];
 
-	// Layout rows bottom-to-top: [boss], [branch2], [reconverge], [branch1], [start], [tutorial]
-	const rows: MapNode[][] = [
-		[nodes[7]],
-		[nodes[5], nodes[6]],
-		[nodes[4]],
-		[nodes[2], nodes[3]],
-		[nodes[1]],
-		[nodes[0]],
+	const byId = (id: number) => nodes.find((n) => n.id === id);
+	const hasTutorial = nodes.some((n) => n.type === "tutorial");
+
+	// Layout rows bottom-to-top: [boss], [branch2], [reconverge], [branch1], [start], [tutorial?]
+	const rows: (MapNode | undefined)[][] = [
+		[byId(7)],
+		[byId(5), byId(6)],
+		[byId(4)],
+		[byId(2), byId(3)],
+		[byId(1)],
+		...(hasTutorial ? [[byId(0)]] : []),
 	];
 
 	return (

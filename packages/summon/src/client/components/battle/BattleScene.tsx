@@ -141,6 +141,7 @@ export function BattleScene() {
 					width: "100%",
 					height: "100%",
 					objectFit: "cover",
+					imageRendering: "pixelated",
 					zIndex: 0,
 					opacity: 0.7,
 				}}
@@ -197,20 +198,16 @@ export function BattleScene() {
 					{Array.from({ length: Math.ceil(enemyMaxHearts / 2) }).map((_, i) => {
 						const unitIndex = i * 2;
 						const remaining = enemyHearts - unitIndex;
-						const frame = remaining >= 2 ? 0 : remaining === 1 ? 1 : 2;
-						const frameWidth = 16;
+						const src = remaining >= 2 ? "/sprites/ui/full.png" : remaining === 1 ? "/sprites/ui/half.png" : "/sprites/ui/empty.png";
 						return (
-							<div
+							<img
 								key={i}
+								src={src}
+								alt={remaining >= 2 ? "full heart" : remaining === 1 ? "half heart" : "empty heart"}
 								style={{
-									width: frameWidth,
-									height: frameWidth,
-									backgroundImage: "url(/sprites/ui/heart.png)",
-									backgroundSize: `${frameWidth * 5}px ${frameWidth}px`,
-									backgroundPosition: `-${frame * frameWidth}px 0`,
-									backgroundRepeat: "no-repeat",
+									width: 21,
+									height: 21,
 									imageRendering: "pixelated",
-									transition: "background-position 0.2s ease-out",
 								}}
 							/>
 						);
@@ -312,13 +309,11 @@ export function BattleScene() {
 						zIndex: 10,
 					}}
 				>
-					<div style={{
-						width: 16, height: 16,
-						backgroundImage: "url(/sprites/ui/heart.png)",
-						backgroundSize: "80px 16px",
-						backgroundPosition: damageFloat.value >= 2 ? "0 0" : "-16px 0",
-						imageRendering: "pixelated" as const,
-					}} />
+					<img
+						src={damageFloat.value >= 2 ? "/sprites/ui/full.png" : "/sprites/ui/half.png"}
+						alt="heart damage"
+						style={{ width: 21, height: 21, imageRendering: "pixelated" }}
+					/>
 				</div>
 			)}
 

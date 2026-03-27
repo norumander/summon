@@ -12,6 +12,7 @@ export function PauseMenu() {
 	const [open, setOpen] = useState(false);
 	const navigate = useNavigate();
 	const location = useLocation();
+	const runPhase = useGameStore((s) => s.runPhase);
 
 	// Only show pause menu on game screens (not landing, onboarding, placement)
 	const isGameScreen =
@@ -102,6 +103,28 @@ export function PauseMenu() {
 					>
 						Resume
 					</button>
+
+					{runPhase === "tutorial" && (
+						<button
+							type="button"
+							onClick={() => {
+								useGameStore.getState().completeTutorial();
+								setOpen(false);
+							}}
+							style={{
+								padding: "var(--space-md) var(--space-xl)",
+								fontSize: "1.1rem",
+								fontWeight: 600,
+								borderRadius: "var(--radius-md)",
+								background: "none",
+								color: "var(--color-accent)",
+								border: "1px solid var(--color-accent)",
+								cursor: "pointer",
+							}}
+						>
+							Skip Tutorial
+						</button>
+					)}
 
 					<button
 						type="button"

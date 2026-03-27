@@ -21,14 +21,19 @@ import { ENEMY_HEARTS, type MapNode, type RunMap, type Tier } from "../shared/in
  *
  * @param seed - Deterministic seed (retained for future map variation)
  * @param tier - Tier for the encounter (used by callers, not for HP)
+ * @param mapIndex - 0-based index within the ascension (tutorial only on map 0)
  */
-export function generateRunMap(seed: string, _tier: Tier): RunMap {
+export function generateRunMap(seed: string, _tier: Tier, mapIndex = 0): RunMap {
 	const fightHearts = ENEMY_HEARTS.fight * 2;
 	const mysteryHearts = ENEMY_HEARTS.mystery * 2;
 	const bossHearts = ENEMY_HEARTS.boss * 2;
 
+	const includeTutorial = mapIndex === 0;
+
 	const nodes: MapNode[] = [
-		{ id: 0, type: "tutorial", enemyHearts: 0, nextNodes: [1], completed: false },
+		...(includeTutorial
+			? [{ id: 0, type: "tutorial" as const, enemyHearts: 0, nextNodes: [1], completed: false }]
+			: []),
 		{ id: 1, type: "fight", enemyHearts: fightHearts, nextNodes: [2, 3], completed: false },
 		{ id: 2, type: "fight", enemyHearts: fightHearts, nextNodes: [4], completed: false },
 		{ id: 3, type: "mystery", enemyHearts: mysteryHearts, nextNodes: [4], completed: false },
@@ -38,5 +43,5 @@ export function generateRunMap(seed: string, _tier: Tier): RunMap {
 		{ id: 7, type: "boss", enemyHearts: bossHearts, nextNodes: [], completed: false },
 	];
 
-	return { nodes, currentNodeId: 0, seed };
+	return { nodes, currentNodeId: includeTutorial ? 0 : 1, seed };
 }

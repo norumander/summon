@@ -2,14 +2,14 @@
  * Tutorial state hook.
  *
  * Manages tutorial step progression based on game events.
- * Stores completion in localStorage so it only shows once.
+ * The tutorial always plays on map 0 of each ascension —
+ * display gating is handled by generateRunMap and BattlePage,
+ * not by persisted completion state.
  */
 
 import { useCallback, useEffect, useState } from "react";
 import { useGameStore } from "../../state/game-store.js";
 import type { TutorialStep } from "./TutorialOverlay.js";
-
-const TUTORIAL_COMPLETE_KEY = "summon_tutorial_complete";
 
 /** Step order for automatic progression. */
 const STEP_ORDER: TutorialStep[] = [
@@ -23,10 +23,7 @@ const STEP_ORDER: TutorialStep[] = [
 ];
 
 export function useTutorial() {
-	const [tutorialActive, setTutorialActive] = useState(() => {
-		if (typeof window === "undefined") return false;
-		return !localStorage.getItem(TUTORIAL_COMPLETE_KEY);
-	});
+	const [tutorialActive, setTutorialActive] = useState(true);
 	const [currentStep, setCurrentStep] = useState<TutorialStep>("tap-card");
 
 	const answerOverlayOpen = useGameStore((s) => s.answerOverlayOpen);
@@ -38,7 +35,6 @@ export function useTutorial() {
 			const next = STEP_ORDER[idx + 1] ?? "complete";
 			if (next === "complete") {
 				setTutorialActive(false);
-				localStorage.setItem(TUTORIAL_COMPLETE_KEY, "1");
 			}
 			return next;
 		});
@@ -68,17 +64,10 @@ export function useTutorial() {
 		[currentStep, advanceStep],
 	);
 
-	/** Skip / replay tutorial. */
+	/** Skip tutorial for this run. */
 	const skipTutorial = useCallback(() => {
 		setTutorialActive(false);
 		setCurrentStep("complete");
-		localStorage.setItem(TUTORIAL_COMPLETE_KEY, "1");
-	}, []);
-
-	const replayTutorial = useCallback(() => {
-		localStorage.removeItem(TUTORIAL_COMPLETE_KEY);
-		setTutorialActive(true);
-		setCurrentStep("tap-card");
 	}, []);
 
 	return {
@@ -86,6 +75,5 @@ export function useTutorial() {
 		currentStep,
 		handleStepSeen,
 		skipTutorial,
-		replayTutorial,
 	};
 }

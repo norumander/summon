@@ -73,7 +73,7 @@ export function BattlePage() {
 	useEffect(() => {
 		if (!session && progress && ascension) {
 			const seed = `${ascension.id}-${currentMapIndex}-${crypto.randomUUID()}`;
-			const map = generateRunMap(seed, currentTier);
+			const map = generateRunMap(seed, currentTier, currentMapIndex);
 			const tierConfig = TIER_CONFIGS[currentTier];
 
 			useGameStore.getState().startSession(
@@ -97,11 +97,15 @@ export function BattlePage() {
 				},
 				map,
 			);
-			// Start with tutorial fight before the map
-			const mastery = progress.tierMastery[currentTier as Tier];
-			const depth = computeTutorialDepth(mastery?.accuracyWindow ?? []);
-			const tutConfig = getTutorialConfig(depth, currentTier);
-			useGameStore.getState().startTutorial(tutConfig);
+			// Tutorial only on first map of the ascension
+			if (currentMapIndex === 0) {
+				const mastery = progress.tierMastery[currentTier as Tier];
+				const depth = computeTutorialDepth(mastery?.accuracyWindow ?? []);
+				const tutConfig = getTutorialConfig(depth, currentTier);
+				useGameStore.getState().startTutorial(tutConfig);
+			} else {
+				useGameStore.getState().goToMap();
+			}
 		}
 	}, [session, currentTier, currentMapIndex, progress, ascension]);
 
