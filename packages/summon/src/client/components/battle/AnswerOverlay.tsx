@@ -145,6 +145,7 @@ export function AnswerOverlay({ onSubmit, scaffold }: AnswerOverlayProps) {
 
 				{/* Answer input — single field, numeric, auto-focused */}
 				<input
+					data-tutorial-target="input"
 					ref={inputRef}
 					type="text"
 					inputMode="numeric"

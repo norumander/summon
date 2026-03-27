@@ -19,6 +19,7 @@ export function CardHand({ hintedIndices = [] }: CardHandProps) {
 
 	return (
 		<div
+			data-tutorial-target="cards"
 			style={{
 				position: "absolute",
 				bottom: "var(--space-xl)",

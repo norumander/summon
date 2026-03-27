@@ -14,6 +14,7 @@
 
 import { useEffect, useState } from "react";
 import { useGameStore } from "../../state/game-store.js";
+import { TutorialArrow } from "./TutorialArrow.js";
 
 export type TutorialStep =
 	| "tap-card"
@@ -127,40 +128,11 @@ export function TutorialOverlay({ step, onStepSeen }: TutorialOverlayProps) {
 			)}
 
 			{/* Bouncing arrow */}
-			{visible && config.arrowTarget && <BouncingArrow target={config.arrowTarget} />}
+			{visible && config.arrowTarget && <TutorialArrow target={config.arrowTarget} />}
 
 			{/* Inline keyframe styles */}
 			<style>{tutorialKeyframes}</style>
 		</>
-	);
-}
-
-function BouncingArrow({ target }: { target: string }) {
-	const positions: Record<
-		string,
-		{ bottom?: string; top?: string; left?: string; right?: string }
-	> = {
-		cards: { bottom: "160px", left: "50%" },
-		input: { top: "45%", left: "50%" },
-		intent: { top: "80px", right: "18%" },
-	};
-
-	const pos = positions[target] ?? positions.cards;
-
-	return (
-		<div
-			style={{
-				position: "absolute",
-				...pos,
-				transform: "translateX(-50%)",
-				zIndex: 90,
-				pointerEvents: "none",
-				animation: "tutorialBounce 0.8s ease-in-out infinite",
-				fontSize: "2rem",
-			}}
-		>
-			👇
-		</div>
 	);
 }
 

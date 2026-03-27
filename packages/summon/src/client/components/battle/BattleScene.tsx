@@ -204,6 +204,7 @@ export function BattleScene() {
 				{/* Comparison intent */}
 				{comparisonChallenge && (
 					<div
+						data-tutorial-target="intent"
 						style={{
 							padding: "4px 12px",
 							background: "rgba(0, 0, 0, 0.7)",

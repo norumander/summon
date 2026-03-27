@@ -31,6 +31,7 @@ import {
 } from "../battle/FeedbackToast.js";
 import { StarCounter } from "../battle/StarCounter.js";
 import { MathVisualization } from "./MathVisualization.js";
+import { TutorialArrow } from "./TutorialArrow.js";
 
 // ─── Audio helpers (imperative, not React) ────────────
 
@@ -577,22 +578,7 @@ export function TutorialFight() {
 			)}
 
 			{/* Bouncing arrow pointing at card hand */}
-			{showCardHint && !answerOverlayOpen && (
-				<div
-					style={{
-						position: "absolute",
-						bottom: 160,
-						left: "50%",
-						transform: "translateX(-50%)",
-						zIndex: 90,
-						pointerEvents: "none",
-						animation: "tutorialBounce 0.8s ease-in-out infinite",
-						fontSize: "2rem",
-					}}
-				>
-					👇
-				</div>
-			)}
+			{showCardHint && !answerOverlayOpen && <TutorialArrow target="cards" />}
 
 			{/* Re-model overlay (wrong answers in Lead/Test) */}
 			{remodelProblem && remodelViz && (
