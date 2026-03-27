@@ -54,8 +54,8 @@ export interface GameStoreState {
 	clearedAscensionIds: number[];
 
 	// Combat (single-card flow — ADR-006)
-	enemyHp: number;
-	enemyMaxHp: number;
+	enemyHearts: number;
+	enemyMaxHearts: number;
 	hand: Card[];
 	roomType: RoomType;
 	currentTier: Tier;
@@ -90,8 +90,8 @@ export interface GameStoreState {
 	tutorialDepth: "confident" | "learning" | "struggling" | "first";
 	tutorialProblemIndex: number;
 	tutorialProblemsInPhase: number;
-	tutorialEnemyHp: number;
-	tutorialEnemyMaxHp: number;
+	tutorialEnemyHearts: number;
+	tutorialEnemyMaxHearts: number;
 	inTutorialLead: boolean;
 	/** Stats from the just-completed encounter (shown in victory popup) */
 	lastEncounterStats: {
@@ -156,7 +156,7 @@ export interface GameStoreActions {
 		modelCount: number;
 		leadCount: number;
 		testCount: number;
-		enemyHp: number;
+		enemyHearts: number;
 	}) => void;
 	advanceTutorialProblem: () => void;
 	advanceTutorialPhase: () => void;
@@ -197,8 +197,8 @@ const initialState: GameStoreState = {
 	currentMapIndex: 0,
 	clearedAscensionIds: [],
 
-	enemyHp: 0,
-	enemyMaxHp: 0,
+	enemyHearts: 0,
+	enemyMaxHearts: 0,
 	hand: [],
 	roomType: RoomType.ENCOUNTER,
 	currentTier: Tier.ADDITION_BASIC,
@@ -224,8 +224,8 @@ const initialState: GameStoreState = {
 	tutorialDepth: "first" as const,
 	tutorialProblemIndex: 0,
 	tutorialProblemsInPhase: 0,
-	tutorialEnemyHp: 0,
-	tutorialEnemyMaxHp: 0,
+	tutorialEnemyHearts: 0,
+	tutorialEnemyMaxHearts: 0,
 	inTutorialLead: false,
 
 	syncStatus: SyncStatus.ONLINE_SYNCED,
@@ -297,8 +297,8 @@ export const useGameStore = create<GameStoreState & GameStoreActions>((set) => (
 
 	startEncounter: (node, tier) =>
 		set({
-			enemyHp: node.enemyHp,
-			enemyMaxHp: node.enemyHp,
+			enemyHearts: node.enemyHearts,
+			enemyMaxHearts: node.enemyHearts,
 			hand: [],
 			roomType: node.type === "mystery" ? RoomType.MYSTERY : RoomType.ENCOUNTER,
 			currentTier: tier,
@@ -330,7 +330,7 @@ export const useGameStore = create<GameStoreState & GameStoreActions>((set) => (
 
 	applyAnswerResult: (result) =>
 		set((state) => ({
-			enemyHp: Math.max(0, state.enemyHp - result.damage),
+			enemyHearts: Math.max(0, state.enemyHearts - result.damage),
 			starsEarned: state.starsEarned + result.starsAwarded,
 			starsPossible: state.starsPossible + (state.roomType === RoomType.MYSTERY ? 2 : 1),
 			answerOverlayOpen: false,
@@ -390,8 +390,8 @@ export const useGameStore = create<GameStoreState & GameStoreActions>((set) => (
 			tutorialDepth: config.depth as "confident" | "learning" | "struggling" | "first",
 			tutorialProblemIndex: 0,
 			tutorialProblemsInPhase: config.modelCount,
-			tutorialEnemyHp: config.enemyHp,
-			tutorialEnemyMaxHp: config.enemyHp,
+			tutorialEnemyHearts: config.enemyHearts,
+			tutorialEnemyMaxHearts: config.enemyHearts,
 			inTutorialLead: false,
 		}),
 
@@ -477,7 +477,7 @@ export const useGameStore = create<GameStoreState & GameStoreActions>((set) => (
 
 	applyTutorialDamage: (damage) =>
 		set((state) => ({
-			tutorialEnemyHp: Math.max(0, state.tutorialEnemyHp - damage),
+			tutorialEnemyHearts: Math.max(0, state.tutorialEnemyHearts - damage),
 		})),
 
 	selectAscension: (id) => set({ selectedAscensionId: id, currentMapIndex: 0 }),

@@ -49,13 +49,12 @@ describe("useGameStore", () => {
 	});
 
 	describe("combat (single-card flow)", () => {
-		it("startEncounter sets enemy HP and resets combat state", () => {
+		it("startEncounter sets enemy hearts and resets combat state", () => {
 			useGameStore.getState().startEncounter(
 				{
 					id: 0,
 					type: "fight",
-					enemyHp: 12,
-					shapePattern: null,
+					enemyHearts: 12,
 					nextNodes: [1],
 					completed: false,
 				},
@@ -63,8 +62,8 @@ describe("useGameStore", () => {
 			);
 
 			const state = useGameStore.getState();
-			expect(state.enemyHp).toBe(12);
-			expect(state.enemyMaxHp).toBe(12);
+			expect(state.enemyHearts).toBe(12);
+			expect(state.enemyMaxHearts).toBe(12);
 			expect(state.roomType).toBe(RoomType.ENCOUNTER);
 			expect(state.runPhase).toBe("fight");
 		});
@@ -74,8 +73,7 @@ describe("useGameStore", () => {
 				{
 					id: 0,
 					type: "mystery",
-					enemyHp: 18,
-					shapePattern: null,
+					enemyHearts: 18,
 					nextNodes: [1],
 					completed: false,
 				},
@@ -90,8 +88,7 @@ describe("useGameStore", () => {
 				{
 					id: 0,
 					type: "fight",
-					enemyHp: 12,
-					shapePattern: null,
+					enemyHearts: 12,
 					nextNodes: [1],
 					completed: false,
 				},
@@ -107,18 +104,17 @@ describe("useGameStore", () => {
 			});
 
 			const state = useGameStore.getState();
-			expect(state.enemyHp).toBe(9);
+			expect(state.enemyHearts).toBe(9);
 			expect(state.starsEarned).toBe(1);
 			expect(state.answerOverlayOpen).toBe(false);
 		});
 
-		it("applyAnswerResult does not let enemy HP go below 0", () => {
+		it("applyAnswerResult does not let enemy hearts go below 0", () => {
 			useGameStore.getState().startEncounter(
 				{
 					id: 0,
 					type: "fight",
-					enemyHp: 2,
-					shapePattern: null,
+					enemyHearts: 2,
 					nextNodes: [1],
 					completed: false,
 				},
@@ -133,7 +129,7 @@ describe("useGameStore", () => {
 				enemyDefeated: true,
 			});
 
-			expect(useGameStore.getState().enemyHp).toBe(0);
+			expect(useGameStore.getState().enemyHearts).toBe(0);
 		});
 	});
 
@@ -205,13 +201,13 @@ describe("useGameStore", () => {
 				modelCount: 2,
 				leadCount: 2,
 				testCount: 2,
-				enemyHp: 18,
+				enemyHearts: 18,
 			});
 			const state = useGameStore.getState();
 			expect(state.runPhase).toBe("tutorial");
 			expect(state.tutorialPhase).toBe("model");
-			expect(state.tutorialEnemyHp).toBe(18);
-			expect(state.tutorialEnemyMaxHp).toBe(18);
+			expect(state.tutorialEnemyHearts).toBe(18);
+			expect(state.tutorialEnemyMaxHearts).toBe(18);
 			expect(state.inTutorialLead).toBe(false);
 		});
 
@@ -221,7 +217,7 @@ describe("useGameStore", () => {
 				modelCount: 2,
 				leadCount: 2,
 				testCount: 2,
-				enemyHp: 18,
+				enemyHearts: 18,
 			});
 			useGameStore.getState().advanceTutorialPhase();
 			expect(useGameStore.getState().tutorialPhase).toBe("lead");
@@ -234,7 +230,7 @@ describe("useGameStore", () => {
 				modelCount: 1,
 				leadCount: 0,
 				testCount: 1,
-				enemyHp: 6,
+				enemyHearts: 6,
 			});
 			useGameStore.getState().advanceTutorialPhase();
 			expect(useGameStore.getState().tutorialPhase).toBe("test");
@@ -247,7 +243,7 @@ describe("useGameStore", () => {
 				modelCount: 1,
 				leadCount: 2,
 				testCount: 2,
-				enemyHp: 15,
+				enemyHearts: 15,
 			});
 			useGameStore.getState().advanceTutorialPhase(); // model→lead
 			expect(useGameStore.getState().inTutorialLead).toBe(true);
@@ -262,7 +258,7 @@ describe("useGameStore", () => {
 				modelCount: 2,
 				leadCount: 2,
 				testCount: 2,
-				enemyHp: 18,
+				enemyHearts: 18,
 			});
 			useGameStore.getState().completeTutorial();
 			expect(useGameStore.getState().runPhase).toBe("map");
@@ -276,10 +272,10 @@ describe("useGameStore", () => {
 				modelCount: 2,
 				leadCount: 2,
 				testCount: 2,
-				enemyHp: 18,
+				enemyHearts: 18,
 			});
 			useGameStore.getState().applyTutorialDamage(3);
-			expect(useGameStore.getState().tutorialEnemyHp).toBe(15);
+			expect(useGameStore.getState().tutorialEnemyHearts).toBe(15);
 		});
 
 		it("applyTutorialDamage does not go below 0", () => {
@@ -288,10 +284,10 @@ describe("useGameStore", () => {
 				modelCount: 1,
 				leadCount: 0,
 				testCount: 1,
-				enemyHp: 6,
+				enemyHearts: 6,
 			});
 			useGameStore.getState().applyTutorialDamage(10);
-			expect(useGameStore.getState().tutorialEnemyHp).toBe(0);
+			expect(useGameStore.getState().tutorialEnemyHearts).toBe(0);
 		});
 	});
 
