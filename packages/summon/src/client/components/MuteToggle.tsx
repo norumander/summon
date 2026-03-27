@@ -1,6 +1,6 @@
 /**
  * MuteToggle — speaker icon that toggles all audio (narration + SFX).
- * Shown on HomePage, BattlePage, SummaryPage.
+ * Lives in the PauseMenu (Escape key) so it's accessible from any screen.
  */
 
 import { useNarration } from "../hooks/use-narration.js";

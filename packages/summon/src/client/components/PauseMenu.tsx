@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { getAudioManager } from "../audio/audio-manager.js";
 import { useGameStore } from "../state/game-store.js";
+import { MuteToggle } from "./MuteToggle.js";
 
 export function PauseMenu() {
 	const [open, setOpen] = useState(false);
@@ -81,6 +82,8 @@ export function PauseMenu() {
 				>
 					Paused
 				</h2>
+
+				<MuteToggle />
 
 				<div
 					style={{

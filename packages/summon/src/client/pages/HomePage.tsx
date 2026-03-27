@@ -7,7 +7,6 @@ import { useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { ASCENSION_LEVELS, getUnlockedAscensions } from "../../engine/ascension.js";
 import { DEMO_SKIP_FIGHT, DEMO_UNLOCK_ALL } from "../../shared/feature-flags.js";
-import { MuteToggle } from "../components/MuteToggle.js";
 import { useAuth } from "../hooks/use-auth.js";
 import { useGameStore } from "../state/game-store.js";
 
@@ -43,9 +42,6 @@ export function HomePage() {
 			}}
 		>
 			{/* Header */}
-			<div style={{ position: "absolute", top: "var(--space-md)", right: "var(--space-md)" }}>
-				<MuteToggle />
-			</div>
 			<div style={{ textAlign: "center", marginTop: "var(--space-xl)" }}>
 				<h1 style={{ fontSize: "2.5rem", color: "var(--color-accent)" }}>Summon</h1>
 				<p style={{ color: "var(--color-text-muted)", marginTop: "var(--space-xs)" }}>

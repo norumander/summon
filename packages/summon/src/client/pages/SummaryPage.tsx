@@ -7,7 +7,6 @@
 
 import { useCallback, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { MuteToggle } from "../components/MuteToggle.js";
 import { useNarration } from "../hooks/use-narration.js";
 import { useGameStore } from "../state/game-store.js";
 
@@ -53,10 +52,6 @@ export function SummaryPage() {
 				padding: "var(--space-lg)",
 			}}
 		>
-			<div style={{ position: "absolute", top: "var(--space-md)", right: "var(--space-md)" }}>
-				<MuteToggle />
-			</div>
-
 			<h1 style={{ fontSize: "2.5rem", color: "var(--color-accent)" }}>
 				{metThreshold ? "Amazing Run!" : "Great Run!"}
 			</h1>
