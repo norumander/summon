@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { AnswerPosition, OperationType, ShapeType, Tier } from "./enums.js";
+import { AnswerPosition, OperationType, Tier } from "./enums.js";
 import {
+	ENEMY_HEARTS,
 	MASSED_PRACTICE_MIN_PROBLEMS,
 	MASTERY_ACCURACY_THRESHOLD,
 	MASTERY_WINDOW_SIZE,
-	SHAPE_OPERATION_MAP,
 	TIER_CONFIGS,
 } from "./tier-config.js";
 
@@ -44,18 +44,6 @@ describe("TIER_CONFIGS", () => {
 		expect(mixedPreskills).toHaveLength(5);
 	});
 
-	it("tiers 1–2 have shape matching dormant", () => {
-		expect(TIER_CONFIGS[Tier.ADDITION_BASIC].shapeMatchingActive).toBe(false);
-		expect(TIER_CONFIGS[Tier.ADDITION_ADVANCED].shapeMatchingActive).toBe(false);
-	});
-
-	it("tiers 3–6 have shape matching active", () => {
-		expect(TIER_CONFIGS[Tier.MISSING_ADDEND].shapeMatchingActive).toBe(true);
-		expect(TIER_CONFIGS[Tier.SUBTRACTION_BASIC].shapeMatchingActive).toBe(true);
-		expect(TIER_CONFIGS[Tier.SUBTRACTION_ADVANCED].shapeMatchingActive).toBe(true);
-		expect(TIER_CONFIGS[Tier.MIXED].shapeMatchingActive).toBe(true);
-	});
-
 	it("tier 3 has a longer timeout (60s) per PRD", () => {
 		expect(TIER_CONFIGS[Tier.MISSING_ADDEND].timeoutSeconds).toBe(60);
 	});
@@ -83,37 +71,14 @@ describe("TIER_CONFIGS", () => {
 	});
 
 	it("subtraction tiers have operand ranges that produce valid differences", () => {
-		// Subtraction: operandA - operandB, result >= 0
-		// SUB_BASIC: max minuend 10, SUB_ADVANCED: max minuend 18
 		expect(TIER_CONFIGS[Tier.SUBTRACTION_BASIC].maxOperandA).toBeLessThanOrEqual(10);
 		expect(TIER_CONFIGS[Tier.SUBTRACTION_ADVANCED].maxOperandA).toBeLessThanOrEqual(18);
 	});
 
 	it("mixed tier covers the full within-20 range", () => {
 		const mixed = TIER_CONFIGS[Tier.MIXED];
-		// Mixed draws from all operation types — the generator enforces within-20
 		expect(mixed.maxOperandA).toBeLessThanOrEqual(18);
 		expect(mixed.maxOperandB).toBeLessThanOrEqual(18);
-	});
-
-	it("standard enemy HP ranges target 3–5 turns", () => {
-		for (const config of Object.values(TIER_CONFIGS)) {
-			const [minHp, maxHp] = config.standardEnemyHp;
-			const minTurns = Math.ceil(minHp / config.damageOnCorrect);
-			const maxTurns = Math.ceil(maxHp / config.damageOnCorrect);
-			expect(minTurns).toBeGreaterThanOrEqual(3);
-			expect(maxTurns).toBeLessThanOrEqual(5);
-		}
-	});
-
-	it("boss enemy HP ranges target 5–8 turns", () => {
-		for (const config of Object.values(TIER_CONFIGS)) {
-			const [minHp, maxHp] = config.bossEnemyHp;
-			const minTurns = Math.ceil(minHp / config.damageOnCorrect);
-			const maxTurns = Math.ceil(maxHp / config.damageOnCorrect);
-			expect(minTurns).toBeGreaterThanOrEqual(5);
-			expect(maxTurns).toBeLessThanOrEqual(8);
-		}
 	});
 
 	it("each tier has a valid operation type", () => {
@@ -134,12 +99,6 @@ describe("TIER_CONFIGS", () => {
 		expect(TIER_CONFIGS[Tier.MISSING_ADDEND].answerPosition).toBe(AnswerPosition.LEFT);
 	});
 
-	it("positive damage values for all tiers", () => {
-		for (const config of Object.values(TIER_CONFIGS)) {
-			expect(config.damageOnCorrect).toBeGreaterThan(0);
-		}
-	});
-
 	it("positive star thresholds for all tiers", () => {
 		for (const config of Object.values(TIER_CONFIGS)) {
 			expect(config.starThreshold).toBeGreaterThan(0);
@@ -147,29 +106,21 @@ describe("TIER_CONFIGS", () => {
 	});
 });
 
-describe("SHAPE_OPERATION_MAP", () => {
-	it("maps all operation types to shapes", () => {
-		for (const op of Object.values(OperationType)) {
-			expect(SHAPE_OPERATION_MAP[op]).toBeDefined();
-		}
+describe("ENEMY_HEARTS", () => {
+	it("fight rooms have 3 hearts", () => {
+		expect(ENEMY_HEARTS.fight).toBe(3);
 	});
 
-	it("maps addition types to TRIANGLE_RIGHT", () => {
-		expect(SHAPE_OPERATION_MAP[OperationType.ADD_BASIC]).toBe(ShapeType.TRIANGLE_RIGHT);
-		expect(SHAPE_OPERATION_MAP[OperationType.ADD_ADVANCED]).toBe(ShapeType.TRIANGLE_RIGHT);
+	it("mystery rooms have 4 hearts", () => {
+		expect(ENEMY_HEARTS.mystery).toBe(4);
 	});
 
-	it("maps subtraction types to TRIANGLE_LEFT", () => {
-		expect(SHAPE_OPERATION_MAP[OperationType.SUB_BASIC]).toBe(ShapeType.TRIANGLE_LEFT);
-		expect(SHAPE_OPERATION_MAP[OperationType.SUB_ADVANCED]).toBe(ShapeType.TRIANGLE_LEFT);
+	it("boss rooms have 5 hearts", () => {
+		expect(ENEMY_HEARTS.boss).toBe(5);
 	});
 
-	it("maps missing addend to SPLIT_CIRCLE", () => {
-		expect(SHAPE_OPERATION_MAP[OperationType.MISSING_ADDEND]).toBe(ShapeType.SPLIT_CIRCLE);
-	});
-
-	it("maps mixed to DOUBLE_TRIANGLE", () => {
-		expect(SHAPE_OPERATION_MAP[OperationType.MIXED]).toBe(ShapeType.DOUBLE_TRIANGLE);
+	it("tutorial has 0 hearts", () => {
+		expect(ENEMY_HEARTS.tutorial).toBe(0);
 	});
 });
 

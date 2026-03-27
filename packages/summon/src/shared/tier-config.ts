@@ -1,4 +1,4 @@
-import { AnswerPosition, OperationType, ShapeType, Tier } from "./enums.js";
+import { AnswerPosition, OperationType, Tier } from "./enums.js";
 
 /**
  * Configuration for a single pedagogical tier.
@@ -21,35 +21,14 @@ export interface TierConfig {
 	answerPosition: AnswerPosition;
 	/** Tiers that must be mastered before this tier can appear (DI-5) */
 	preskillTiers: Tier[];
-	/** Base damage dealt on correct answer */
-	damageOnCorrect: number;
 	/** Timeout in seconds for this tier */
 	timeoutSeconds: number;
 	/** Star threshold for run completion (tier unlock gate) */
 	starThreshold: number;
-	/** Shape type associated with this tier's cards */
-	shape: ShapeType;
-	/** Whether shape matching is active (dormant in Tiers 1–2) */
-	shapeMatchingActive: boolean;
-	/** Standard enemy HP range [min, max] (targets 3–5 turns) */
-	standardEnemyHp: [number, number];
-	/** Boss enemy HP range [min, max] (targets 5–8 turns) */
-	bossEnemyHp: [number, number];
 }
-
-/** Shape-to-operation mapping (config lookup, not inline logic). */
-export const SHAPE_OPERATION_MAP: Record<OperationType, ShapeType> = {
-	[OperationType.ADD_BASIC]: ShapeType.TRIANGLE_RIGHT,
-	[OperationType.ADD_ADVANCED]: ShapeType.TRIANGLE_RIGHT,
-	[OperationType.MISSING_ADDEND]: ShapeType.SPLIT_CIRCLE,
-	[OperationType.SUB_BASIC]: ShapeType.TRIANGLE_LEFT,
-	[OperationType.SUB_ADVANCED]: ShapeType.TRIANGLE_LEFT,
-	[OperationType.MIXED]: ShapeType.DOUBLE_TRIANGLE,
-};
 
 /**
  * All 6 tier configurations.
- * Damage values calibrated so standard fights take 3–5 turns and bosses take 5–8 turns.
  */
 export const TIER_CONFIGS: Record<Tier, TierConfig> = {
 	[Tier.ADDITION_BASIC]: {
@@ -61,13 +40,8 @@ export const TIER_CONFIGS: Record<Tier, TierConfig> = {
 		maxOperandB: 10,
 		answerPosition: AnswerPosition.RESULT,
 		preskillTiers: [],
-		damageOnCorrect: 3,
 		timeoutSeconds: 45,
 		starThreshold: 25,
-		shape: ShapeType.TRIANGLE_RIGHT,
-		shapeMatchingActive: false,
-		standardEnemyHp: [9, 15],
-		bossEnemyHp: [15, 24],
 	},
 	[Tier.ADDITION_ADVANCED]: {
 		tier: Tier.ADDITION_ADVANCED,
@@ -78,13 +52,8 @@ export const TIER_CONFIGS: Record<Tier, TierConfig> = {
 		maxOperandB: 9,
 		answerPosition: AnswerPosition.RESULT,
 		preskillTiers: [Tier.ADDITION_BASIC],
-		damageOnCorrect: 3,
 		timeoutSeconds: 45,
 		starThreshold: 27,
-		shape: ShapeType.TRIANGLE_RIGHT,
-		shapeMatchingActive: false,
-		standardEnemyHp: [9, 15],
-		bossEnemyHp: [15, 24],
 	},
 	[Tier.MISSING_ADDEND]: {
 		tier: Tier.MISSING_ADDEND,
@@ -95,13 +64,8 @@ export const TIER_CONFIGS: Record<Tier, TierConfig> = {
 		maxOperandB: 10,
 		answerPosition: AnswerPosition.LEFT,
 		preskillTiers: [Tier.ADDITION_BASIC, Tier.ADDITION_ADVANCED],
-		damageOnCorrect: 4,
 		timeoutSeconds: 60,
 		starThreshold: 28,
-		shape: ShapeType.SPLIT_CIRCLE,
-		shapeMatchingActive: true,
-		standardEnemyHp: [12, 20],
-		bossEnemyHp: [20, 32],
 	},
 	[Tier.SUBTRACTION_BASIC]: {
 		tier: Tier.SUBTRACTION_BASIC,
@@ -112,13 +76,8 @@ export const TIER_CONFIGS: Record<Tier, TierConfig> = {
 		maxOperandB: 9,
 		answerPosition: AnswerPosition.RESULT,
 		preskillTiers: [Tier.ADDITION_BASIC, Tier.ADDITION_ADVANCED, Tier.MISSING_ADDEND],
-		damageOnCorrect: 3,
 		timeoutSeconds: 45,
 		starThreshold: 28,
-		shape: ShapeType.TRIANGLE_LEFT,
-		shapeMatchingActive: true,
-		standardEnemyHp: [9, 15],
-		bossEnemyHp: [15, 24],
 	},
 	[Tier.SUBTRACTION_ADVANCED]: {
 		tier: Tier.SUBTRACTION_ADVANCED,
@@ -134,13 +93,8 @@ export const TIER_CONFIGS: Record<Tier, TierConfig> = {
 			Tier.MISSING_ADDEND,
 			Tier.SUBTRACTION_BASIC,
 		],
-		damageOnCorrect: 4,
 		timeoutSeconds: 45,
 		starThreshold: 30,
-		shape: ShapeType.TRIANGLE_LEFT,
-		shapeMatchingActive: true,
-		standardEnemyHp: [12, 20],
-		bossEnemyHp: [20, 32],
 	},
 	[Tier.MIXED]: {
 		tier: Tier.MIXED,
@@ -157,13 +111,8 @@ export const TIER_CONFIGS: Record<Tier, TierConfig> = {
 			Tier.SUBTRACTION_BASIC,
 			Tier.SUBTRACTION_ADVANCED,
 		],
-		damageOnCorrect: 4,
 		timeoutSeconds: 45,
 		starThreshold: 32,
-		shape: ShapeType.DOUBLE_TRIANGLE,
-		shapeMatchingActive: true,
-		standardEnemyHp: [12, 20],
-		bossEnemyHp: [20, 32],
 	},
 };
 
@@ -230,17 +179,11 @@ export const HIGH_MISTAKE_THRESHOLD = 2;
 /** Error correction model step display duration in ms. */
 export const EC_MODEL_DISPLAY_MS = 2000;
 
-/** Shape pattern size for Tier 3+ encounters. */
-export const SHAPE_PATTERN_SIZE = 3;
-
 /** Run map structure. */
 export const RUN_MAP_NODES = 6;
 export const RUN_MAP_FIGHTS = 4;
 export const RUN_MAP_MYSTERY_ROOMS = 2;
 export const RUN_MAP_BRANCH_POINTS = 2;
-
-/** Mystery room HP multiplier. */
-export const MYSTERY_ROOM_HP_MULTIPLIER = 1.4;
 
 /** Star awards by room type. */
 export const STAR_AWARDS = {
@@ -249,4 +192,12 @@ export const STAR_AWARDS = {
 	BOSS_FIRST_ATTEMPT: 2,
 	ENCOUNTER_AFTER_EC: 0,
 	MYSTERY_AFTER_EC: 1,
+} as const;
+
+/** Display heart counts by room type. Callers compute half-hearts as hearts * 2. */
+export const ENEMY_HEARTS = {
+	fight: 3,
+	mystery: 4,
+	boss: 5,
+	tutorial: 0,
 } as const;

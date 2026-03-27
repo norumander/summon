@@ -8,6 +8,50 @@
 
 ---
 
+## Quick Start
+
+```bash
+pnpm install                # install all workspace dependencies
+pnpm db:up                  # start PostgreSQL 16 + Redis 7 via Docker Compose
+pnpm db:migrate             # run Drizzle migrations
+pnpm dev                    # Vite dev server (client) — http://localhost:5173
+pnpm dev:server             # Fastify dev server (API) — http://localhost:3001
+pnpm start                  # all-in-one: docker + migrate + both servers
+pnpm test                   # run all Vitest tests across workspace
+pnpm lint                   # Biome check (lint + format)
+pnpm lint:fix               # Biome auto-fix
+```
+
+## Tech Stack
+
+| Layer | Technology | Notes |
+|-------|-----------|-------|
+| Monorepo | pnpm workspaces | `packages/summon` (game) + `packages/pixi-engine` (engine) |
+| Client | React 18 + Vite 6 | SPA with react-router-dom v7 |
+| Rendering | Pixi.js 8 + GSAP | via `@pixi-engine/core` workspace package |
+| State | Zustand 5 | Client state; IndexedDB (via `idb`) for offline cache |
+| Server | Fastify 5 | REST API on port 3001 |
+| Database | PostgreSQL 16 (Drizzle ORM) | Docker Compose, port 5433 |
+| Cache | Redis 7 (ioredis) | Docker Compose, port 6379 |
+| Auth | Google Sign-In → JWT | HttpOnly cookies (GOLDEN DS-1) |
+| Test | Vitest + Playwright | Unit/integration + e2e |
+| Lint/Format | Biome | Not ESLint — AR-1 import ban enforced via Biome `noRestrictedImports` |
+
+## Environment
+
+Docker is required for development (PostgreSQL + Redis).
+
+**Required env vars** (in `packages/summon/.env`):
+| Variable | Required | Default |
+|----------|----------|---------|
+| `DATABASE_URL` | Yes | `postgres://summon:summon_dev@localhost:5433/summon` |
+| `GOOGLE_CLIENT_ID` | Production | `""` (empty in dev) |
+| `JWT_SECRET` | Production | `"dev-secret-change-in-production"` |
+| `PORT` | No | `3001` |
+| `HOST` | No | `0.0.0.0` |
+
+---
+
 ## Project Structure Convention
 
 Bootstrap inputs live at the project root. All generated documentation lives in `docs/`. The agent creates this directory during Phase 1.
@@ -22,10 +66,21 @@ project-root/
 │   ├── IMPLEMENTATION.md      # Task tracking & session log (generated Phase 1)
 │   ├── DECISIONS.md           # Architecture decision records (generated Phase 1)
 │   ├── TESTING.md             # Test strategy (generated Phase 1)
-│   └── STORIES.md             # User stories & epics (created during PRD Workshop, placed here Phase 1)
-├── src/                       # Source code (generated Phase 2)
-├── tests/                     # Test files (generated Phase 2)
-└── ...                        # Other dirs per docs/ARCHITECTURE.md
+│   └── STORIES.md             # User stories & epics (created during PRD Workshop)
+├── packages/
+│   ├── summon/                # Main game package
+│   │   ├── src/
+│   │   │   ├── client/        # React SPA (pages, components, hooks, state, audio)
+│   │   │   ├── server/        # Fastify API (routes, plugins, db)
+│   │   │   ├── engine/        # Game logic (combat, mastery, problem-gen, error-correction)
+│   │   │   └── shared/        # Types, schemas, enums shared between client/server
+│   │   ├── e2e/               # Playwright e2e tests
+│   │   └── public/            # Static assets (sprites, audio)
+│   └── pixi-engine/           # @pixi-engine/core — framework-agnostic rendering
+│       └── src/               # Must NEVER import from summon (GOLDEN AR-1)
+├── biome.json                 # Linter/formatter config (enforces AR-1)
+├── docker-compose.yml         # PostgreSQL 16 + Redis 7
+└── pnpm-workspace.yaml        # Workspace definition
 ```
 
 All module file references in this document use the `docs/` prefix.
@@ -49,6 +104,16 @@ When the user runs `/checkpoint`, append to `docs/IMPLEMENTATION.md` under a `##
 - **Blockers**: <anything unresolved>
 - **Open Questions**: <decisions deferred to user>
 ```
+
+---
+
+## Gotchas
+
+- **Biome, not ESLint.** GOLDEN.md AR-1 says "enforce with an ESLint rule" — the project uses Biome's `noRestrictedImports` instead (see `biome.json` overrides). Same enforcement, different tool.
+- **Port 5433 for Postgres.** Docker maps host 5433 → container 5432. Not the default 5432.
+- **Tests are co-located.** Test files live next to source files (`*.test.ts`), not in a separate `tests/` directory. E2e tests are in `packages/summon/e2e/`.
+- **Project name.** The game is "Math Spire" (PRD/GOLDEN) but the package is named `summon` and the monorepo is `summon-monorepo`. Use "summon" in code, "Math Spire" in user-facing text.
+- **Client + server in one package.** `packages/summon` contains both the Vite SPA and the Fastify server. They run as separate processes (`pnpm dev` vs `pnpm dev:server`).
 
 ---
 
@@ -328,7 +393,7 @@ Treat the user as a peer engineer. This means:
 [Conventional Commits](https://www.conventionalcommits.org/):
 
 ```
-<type>(<scope>): <short description> [TASK-NNN]
+<type>(<scope>): <short description>
 ```
 
 Types: `feat`, `fix`, `test`, `refactor`, `docs`, `chore`, `ci`
@@ -336,7 +401,7 @@ Types: `feat`, `fix`, `test`, `refactor`, `docs`, `chore`, `ci`
 Rules:
 - One logical change per commit.
 - Imperative mood: "add X" not "added X".
-- Always reference the task ID.
+- Reference the task ID when working from `docs/IMPLEMENTATION.md` (e.g., `feat(engine): add mastery gate [TASK-012]`).
 - Never commit broken tests unless tagged `[WIP]` during a red phase.
 
 ---
