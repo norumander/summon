@@ -40,3 +40,9 @@ pnpm-debug.log*
 *.tsbuildinfo
 .turbo/
 .superpowers/
+
+# Agent session artifacts
+docs/superpowers/
+
+# Backup / original asset files
+*-original.*
