@@ -45,13 +45,13 @@ export function BattleScene() {
 	const runPhase = useGameStore((s) => s.runPhase);
 	const isTutorial = runPhase === "tutorial";
 
-	const normalEnemyHp = useGameStore((s) => s.enemyHp);
-	const normalEnemyMaxHp = useGameStore((s) => s.enemyMaxHp);
-	const tutorialEnemyHp = useGameStore((s) => s.tutorialEnemyHp);
-	const tutorialEnemyMaxHp = useGameStore((s) => s.tutorialEnemyMaxHp);
+	const normalEnemyHearts = useGameStore((s) => s.enemyHearts);
+	const normalEnemyMaxHearts = useGameStore((s) => s.enemyMaxHearts);
+	const tutorialEnemyHearts = useGameStore((s) => s.tutorialEnemyHearts);
+	const tutorialEnemyMaxHearts = useGameStore((s) => s.tutorialEnemyMaxHearts);
 
-	const enemyHp = isTutorial ? tutorialEnemyHp : normalEnemyHp;
-	const enemyMaxHp = isTutorial ? tutorialEnemyMaxHp : normalEnemyMaxHp;
+	const enemyHearts = isTutorial ? tutorialEnemyHearts : normalEnemyHearts;
+	const enemyMaxHearts = isTutorial ? tutorialEnemyMaxHearts : normalEnemyMaxHearts;
 	const comparisonChallenge = useGameStore((s) => s.comparisonChallenge);
 	const [animState, setAnimState] = useState<BattleAnimState>("idle");
 
@@ -105,7 +105,7 @@ export function BattleScene() {
 	const bossOffset = ((selectedAscensionId - 1) % 2) * 3; // 0 or 3
 	const bossNumber = bossOffset + currentMapIndex + 1; // 1-6
 
-	const enemySrc = enemyHp <= 0
+	const enemySrc = enemyHearts <= 0
 		? null
 		: currentNodeType === "boss"
 			? `/sprites/enemies/boss-tier${bossNumber}.png`
@@ -145,7 +145,7 @@ export function BattleScene() {
 					opacity: 0.7,
 				}}
 			/>
-			{/* Enemy group — intent, HP bar, sprite, ground tile */}
+			{/* Enemy group — intent, hearts, sprite, ground tile */}
 			<div
 				style={{
 					position: "absolute",
@@ -192,29 +192,29 @@ export function BattleScene() {
 					</div>
 				)}
 
-				{/* HP bar — above enemy */}
-				<div style={{ width: 120 }}>
-					<div
-						style={{
-							height: 8,
-							background: "var(--color-hp-bg)",
-							borderRadius: 4,
-							overflow: "hidden",
-							border: "1px solid rgba(255,255,255,0.1)",
-						}}
-					>
-						<div
-							style={{
-								width: `${enemyMaxHp > 0 ? (enemyHp / enemyMaxHp) * 100 : 0}%`,
-								height: "100%",
-								background: "var(--color-hp-bar)",
-								transition: "width 0.3s ease-out",
-							}}
-						/>
-					</div>
-					<div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginTop: 2, textAlign: "center" }}>
-						{enemyHp} / {enemyMaxHp}
-					</div>
+				{/* Hearts — above enemy */}
+				<div style={{ display: "flex", gap: 2, justifyContent: "center" }}>
+					{Array.from({ length: Math.ceil(enemyMaxHearts / 2) }).map((_, i) => {
+						const unitIndex = i * 2;
+						const remaining = enemyHearts - unitIndex;
+						const frame = remaining >= 2 ? 0 : remaining === 1 ? 1 : 2;
+						const frameWidth = 16;
+						return (
+							<div
+								key={i}
+								style={{
+									width: frameWidth,
+									height: frameWidth,
+									backgroundImage: "url(/sprites/ui/heart.png)",
+									backgroundSize: `${frameWidth * 5}px ${frameWidth}px`,
+									backgroundPosition: `-${frame * frameWidth}px 0`,
+									backgroundRepeat: "no-repeat",
+									imageRendering: "pixelated",
+									transition: "background-position 0.2s ease-out",
+								}}
+							/>
+						);
+					})}
 				</div>
 
 				{/* Enemy sprite */}
@@ -305,15 +305,20 @@ export function BattleScene() {
 						position: "absolute",
 						top: "18%",
 						right: "22%",
-						fontSize: "1.5rem",
-						fontWeight: 700,
-						color: "var(--color-accent)",
+						display: "flex",
+						gap: 1,
 						animation: "damageFloat 0.7s ease-out forwards",
 						pointerEvents: "none",
 						zIndex: 10,
 					}}
 				>
-					-{damageFloat.value}
+					<div style={{
+						width: 16, height: 16,
+						backgroundImage: "url(/sprites/ui/heart.png)",
+						backgroundSize: "80px 16px",
+						backgroundPosition: damageFloat.value >= 2 ? "0 0" : "-16px 0",
+						imageRendering: "pixelated" as const,
+					}} />
 				</div>
 			)}
 
