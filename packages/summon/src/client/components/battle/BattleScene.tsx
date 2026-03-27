@@ -130,14 +130,15 @@ export function BattleScene() {
 				overflow: "hidden",
 			}}
 		>
-			{/* Ground tile behind enemy — shifted down 200px from enemy position */}
+			{/* Ground tile under enemy — centered on enemy, top 250px below enemy center */}
 			<img
 				src={groundSrc}
 				alt=""
 				style={{
 					position: "absolute",
-					top: "calc(15% + 200px)",
-					right: "calc(15% - 60px)",
+					top: "calc(15% + 250px)",
+					right: "15%",
+					transform: "translateX(50%)",
 					width: 260,
 					height: "auto",
 					imageRendering: "pixelated",
@@ -145,14 +146,15 @@ export function BattleScene() {
 					zIndex: 0,
 				}}
 			/>
-			{/* Ground tile behind hero — shifted down 200px from hero position */}
+			{/* Ground tile under hero — centered on hero, top 250px below hero center */}
 			<img
 				src={groundSrc}
 				alt=""
 				style={{
 					position: "absolute",
-					bottom: "calc(25% - 200px)",
-					left: "calc(15% - 60px)",
+					bottom: "calc(25% - 250px)",
+					left: "15%",
+					transform: "translateX(-50%)",
 					width: 240,
 					height: "auto",
 					imageRendering: "pixelated",
