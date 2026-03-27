@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MYSTERY_ROOM_HP_MULTIPLIER, Tier } from "../shared/index.js";
+import { ENEMY_HEARTS, Tier } from "../shared/index.js";
 import { generateRunMap } from "./run-map.js";
 
 describe("generateRunMap", () => {
@@ -29,50 +29,48 @@ describe("generateRunMap", () => {
 		expect(map.nodes[7].nextNodes).toEqual([]);
 	});
 
+	it("assigns fixed heart counts by enemy type in half-heart units", () => {
+		const map = generateRunMap("seed-1", Tier.ADDITION_BASIC);
+
+		// tutorial = 0 hearts = 0 half-hearts
+		const tutorial = map.nodes.find((n) => n.type === "tutorial")!;
+		expect(tutorial.enemyHearts).toBe(0);
+
+		// fights = 3 hearts = 6 half-hearts
+		const fights = map.nodes.filter((n) => n.type === "fight");
+		for (const f of fights) {
+			expect(f.enemyHearts).toBe(ENEMY_HEARTS.fight * 2);
+			expect(f.enemyHearts).toBe(6);
+		}
+
+		// mysteries = 4 hearts = 8 half-hearts
+		const mysteries = map.nodes.filter((n) => n.type === "mystery");
+		for (const m of mysteries) {
+			expect(m.enemyHearts).toBe(ENEMY_HEARTS.mystery * 2);
+			expect(m.enemyHearts).toBe(8);
+		}
+
+		// boss = 5 hearts = 10 half-hearts
+		const boss = map.nodes.find((n) => n.type === "boss")!;
+		expect(boss.enemyHearts).toBe(ENEMY_HEARTS.boss * 2);
+		expect(boss.enemyHearts).toBe(10);
+	});
+
+	it("heart counts are the same regardless of tier", () => {
+		const map1 = generateRunMap("seed-1", Tier.ADDITION_BASIC);
+		const map2 = generateRunMap("seed-1", Tier.MIXED);
+
+		for (let i = 0; i < map1.nodes.length; i++) {
+			expect(map1.nodes[i].enemyHearts).toBe(map2.nodes[i].enemyHearts);
+		}
+	});
+
 	it("is deterministic (same seed = same map)", () => {
 		const map1 = generateRunMap("det-seed", Tier.ADDITION_BASIC);
 		const map2 = generateRunMap("det-seed", Tier.ADDITION_BASIC);
 		for (let i = 0; i < map1.nodes.length; i++) {
 			expect(map1.nodes[i].type).toBe(map2.nodes[i].type);
-			expect(map1.nodes[i].enemyHp).toBe(map2.nodes[i].enemyHp);
-		}
-	});
-
-	it("different seeds produce different maps", () => {
-		const map1 = generateRunMap("seed-a", Tier.ADDITION_BASIC);
-		const map2 = generateRunMap("seed-b", Tier.ADDITION_BASIC);
-		// Compare fight nodes only (tutorial has 0 HP, boss might match)
-		const fights1 = map1.nodes.filter((n) => n.type === "fight").map((n) => n.enemyHp);
-		const fights2 = map2.nodes.filter((n) => n.type === "fight").map((n) => n.enemyHp);
-		expect(fights1.every((hp, i) => hp === fights2[i])).toBe(false);
-	});
-
-	it("mystery rooms have ~1.4x HP", () => {
-		const map = generateRunMap("seed-hp", Tier.ADDITION_BASIC);
-		const mysteries = map.nodes.filter((n) => n.type === "mystery");
-		const minExpected = Math.round(9 * MYSTERY_ROOM_HP_MULTIPLIER);
-		const maxExpected = Math.round(15 * MYSTERY_ROOM_HP_MULTIPLIER);
-		for (const m of mysteries) {
-			expect(m.enemyHp).toBeGreaterThanOrEqual(minExpected);
-			expect(m.enemyHp).toBeLessThanOrEqual(maxExpected);
-		}
-	});
-
-	it("boss HP is higher than fights", () => {
-		const map = generateRunMap("seed-boss", Tier.ADDITION_BASIC);
-		const boss = map.nodes.find((n) => n.type === "boss");
-		const maxFight = Math.max(...map.nodes.filter((n) => n.type === "fight").map((n) => n.enemyHp));
-		expect(boss!.enemyHp).toBeGreaterThan(maxFight);
-	});
-
-	it("hpScale multiplies all combat node HP", () => {
-		const base = generateRunMap("seed-scale", Tier.ADDITION_BASIC, 1);
-		const scaled = generateRunMap("seed-scale", Tier.ADDITION_BASIC, 1.5);
-		// Compare only combat nodes (skip tutorial which has 0 HP)
-		const combatBase = base.nodes.filter((n) => n.type !== "tutorial");
-		const combatScaled = scaled.nodes.filter((n) => n.type !== "tutorial");
-		for (let i = 0; i < combatBase.length; i++) {
-			expect(combatScaled[i].enemyHp).toBeGreaterThan(combatBase[i].enemyHp);
+			expect(map1.nodes[i].enemyHearts).toBe(map2.nodes[i].enemyHearts);
 		}
 	});
 
@@ -84,12 +82,5 @@ describe("generateRunMap", () => {
 		for (const n of generateRunMap("s", Tier.ADDITION_BASIC).nodes) {
 			expect(n.completed).toBe(false);
 		}
-	});
-
-	it("tutorial node has 0 HP", () => {
-		const map = generateRunMap("s", Tier.ADDITION_BASIC);
-		const tutorial = map.nodes.find((n) => n.type === "tutorial");
-		expect(tutorial).toBeDefined();
-		expect(tutorial!.enemyHp).toBe(0);
 	});
 });

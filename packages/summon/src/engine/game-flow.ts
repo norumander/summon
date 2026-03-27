@@ -15,7 +15,6 @@ import {
 	HAND_SIZE,
 	type Problem,
 	type RoomType,
-	SHAPE_OPERATION_MAP,
 	TIER_CONFIGS,
 	type Tier,
 } from "../shared/index.js";
@@ -50,8 +49,7 @@ export function processCardPlay(params: {
 	roomType: RoomType;
 	tier: Tier;
 	isErrorCorrection: boolean;
-	isShapeMatched: boolean;
-	shapeMatchingActive: boolean;
+	intentMatched: boolean;
 	ecState: ErrorCorrectionState;
 	enemyHp: number;
 }): CardPlayResult {
@@ -66,8 +64,7 @@ export function processCardPlay(params: {
 		roomType,
 		tier,
 		isErrorCorrection,
-		isShapeMatched,
-		shapeMatchingActive,
+		intentMatched,
 		ecState,
 		enemyHp,
 	} = params;
@@ -78,11 +75,8 @@ export function processCardPlay(params: {
 
 	const damage = calculateDamage({
 		isCorrect,
-		isFirstAttempt: wasFirstAttempt,
+		intentMatched,
 		isErrorCorrection,
-		isShapeMatched,
-		shapeMatchingActive,
-		damageOnCorrect: tierConfig.damageOnCorrect,
 	});
 
 	const starsAwarded = calculateStarAward({
@@ -170,7 +164,6 @@ export function fillHand(params: {
 
 		const card: Card = {
 			problem,
-			shape: SHAPE_OPERATION_MAP[problem.operationType],
 			cost: CARD_COST,
 			ecStep: isEC ? ECStep.MODEL_SHOWN : ECStep.NONE,
 			isErrorCorrection: isEC,

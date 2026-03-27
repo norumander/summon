@@ -32,8 +32,7 @@ describe("processCardPlay", () => {
 		roomType: RoomType.ENCOUNTER as RoomType,
 		tier: Tier.ADDITION_BASIC as Tier,
 		isErrorCorrection: false,
-		isShapeMatched: false,
-		shapeMatchingActive: false,
+		intentMatched: false,
 		ecState: initErrorCorrection(),
 		enemyHp: 15,
 	};
@@ -103,6 +102,7 @@ describe("processCardPlay", () => {
 	it("detects enemy defeat", () => {
 		const result = processCardPlay({
 			...baseParams,
+			intentMatched: true,
 			enemyHp: 2,
 			problem: makeProblem(),
 			submittedAnswer: 8,
