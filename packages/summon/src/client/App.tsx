@@ -7,6 +7,7 @@
 import { Suspense, lazy } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { AuthGuard } from "./components/AuthGuard.js";
+import { PauseMenu } from "./components/PauseMenu.js";
 import { SyncIndicator } from "./components/SyncIndicator.js";
 import { ToastContainer } from "./components/Toast.js";
 import { HomePage } from "./pages/HomePage.js";
@@ -96,6 +97,7 @@ export function App() {
 					}
 				/>
 			</Routes>
+			<PauseMenu />
 			<SyncIndicator />
 			<ToastContainer />
 		</BrowserRouter>
