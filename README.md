@@ -1,80 +1,80 @@
-# Project Template — Claude Code Bootstrap
+# Math Spire
 
-A standardized project template for bootstrapping production-quality projects with Claude Code.
+A math-combat RPG where kids practice arithmetic by battling enemies on branching dungeon maps. Built with React, Pixi.js, and Fastify.
 
 ## Quick Start
 
-### 1. Extract golden requirements
+**Prerequisites:** Node.js 18+, pnpm 9+, Docker
 
-Open your **"Golden Requirements"** Claude Project. Paste your raw source materials (assignment brief, client spec, challenge description — whatever you have). It extracts the non-negotiable constraints into a `GOLDEN.md`.
+```bash
+# Install dependencies
+pnpm install
 
-### 2. Generate your PRD
-
-Open your **"PRD Workshop"** Claude Project. Describe your idea and provide your `GOLDEN.md` as a reference. The workshop will walk you through generating a complete `PRD.md` and `docs/STORIES.md` (user stories grouped by epic).
-
-### 3. Create your repo
-
-Click **"Use this template"** on GitHub to create a new repository from this template.
-
-### 4. Add your files
-
-Copy `GOLDEN.md` and `PRD.md` into the repo root. Create a `docs/` directory and place `STORIES.md` in it.
-
-### 5. Start Claude Code
-
-Open the project directory in Claude Code. It will detect the bootstrap trigger (`CLAUDE.md` + `PRD.md`, no `ARCHITECTURE.md`) and begin the phased initialization:
-
-- **Phase 0**: Init & plan — git setup, stack confirmation, planning gate
-- **Phase 1**: Generate module files — ARCHITECTURE.md, IMPLEMENTATION.md, DECISIONS.md, TESTING.md
-- **Phase 2**: Scaffold — directory structure, dependencies, tooling
-- **Phase 3**: Validation checkpoint — final review before coding begins
-
-Each phase has a planning gate and validation step before proceeding.
-
-## What's Included
-
-```
-├── CLAUDE.md                        # Agent operating manual
-├── .claude/
-│   └── commands/
-│       ├── status.md                # /status — current task + progress
-│       ├── next.md                  # /next — plan the next task
-│       ├── review.md                # /review — self-review against Definition of Done
-│       ├── checkpoint.md            # /checkpoint — write session state
-│       ├── recover.md               # /recover — context recovery for new sessions
-│       └── stuck.md                 # /stuck — error recovery protocol
-├── README.md                        # This file
-├── PRD.md                           # ← You add this (via PRD Workshop)
-├── GOLDEN.md                        # ← You add this (via Golden Requirements)
-└── docs/
-    └── STORIES.md                   # ← You add this (via PRD Workshop)
+# Start PostgreSQL + Redis, run migrations, launch dev servers
+pnpm start
 ```
 
-## What Gets Generated
+This starts:
+- **Client** (Vite) at http://localhost:5173
+- **API** (Fastify) at http://localhost:3001
 
-After bootstrap, Claude Code produces these in `docs/`:
+### Run individually
 
-- `docs/ARCHITECTURE.md` — system design, components, data flow
-- `docs/IMPLEMENTATION.md` — sequenced tasks with acceptance criteria
-- `docs/DECISIONS.md` — architecture decision records
-- `docs/TESTING.md` — test strategy and conventions
-- Project scaffold (directories, dependencies, tooling)
+```bash
+pnpm db:up          # Start PostgreSQL 16 + Redis 7 via Docker
+pnpm db:migrate     # Run Drizzle migrations
+pnpm dev            # Vite dev server (client)
+pnpm dev:server     # Fastify dev server (API)
+```
 
-`docs/STORIES.md` is created during the PRD Workshop and placed by you — the agent reads it during task decomposition but does not generate it.
+### Test and lint
 
-## Slash Commands
+```bash
+pnpm test           # Run all Vitest tests
+pnpm lint           # Biome check (lint + format)
+pnpm lint:fix       # Auto-fix lint issues
+```
 
-| Command | What it does |
-|---|---|
-| `/status` | Report current task, progress, and blockers |
-| `/next` | Pick up and plan the next TODO task |
-| `/review` | Self-review current work against Definition of Done |
-| `/checkpoint` | Write a session checkpoint for clean handoffs |
-| `/recover` | Full context recovery when starting a new session |
-| `/stuck` | Stop thrashing, revert, and present the problem |
+## Tech Stack
 
-## Prerequisites
+| Layer | Technology |
+|-------|-----------|
+| Client | React 18 + Vite 6 |
+| Rendering | Pixi.js 8 + GSAP |
+| State | Zustand 5 |
+| Server | Fastify 5 |
+| Database | PostgreSQL 16 (Drizzle ORM) |
+| Cache | Redis 7 (ioredis) |
+| Auth | Google Sign-In + JWT |
+| Test | Vitest + Playwright |
+| Lint | Biome |
 
-- [Claude Code](https://docs.anthropic.com/en/docs/claude-code) installed
-- A `GOLDEN.md` generated via the Golden Requirements Claude Project (from your raw source materials)
-- A `PRD.md` and `docs/STORIES.md` generated via the PRD Workshop Claude Project (referencing your GOLDEN.md)
+## Project Structure
+
+```
+summon/
+├── packages/
+│   ├── summon/          # Main game package
+│   │   ├── src/
+│   │   │   ├── client/  # React SPA (pages, components, state, audio)
+│   │   │   ├── server/  # Fastify API (routes, plugins, db)
+│   │   │   ├── engine/  # Game logic (combat, mastery, problem generation)
+│   │   │   └── shared/  # Types, schemas, enums
+│   │   ├── public/      # Sprites, audio assets
+│   │   └── e2e/         # Playwright tests
+│   └── pixi-engine/     # @pixi-engine/core — framework-agnostic rendering
+├── docs/                # Architecture, implementation tracking, decisions
+├── docker-compose.yml   # PostgreSQL 16 + Redis 7
+└── biome.json           # Linter/formatter config
+```
+
+## Environment
+
+Docker is required for local development. Default env vars are configured for local dev — see `packages/summon/.env.example` for the full list.
+
+| Variable | Default |
+|----------|---------|
+| `DATABASE_URL` | `postgres://summon:summon_dev@localhost:5433/summon` |
+| `PORT` | `3001` |
+
+Note: PostgreSQL runs on port **5433** (not the default 5432).
