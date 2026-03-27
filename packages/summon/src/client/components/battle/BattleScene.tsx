@@ -143,6 +143,23 @@ export function BattleScene() {
 					zIndex: 2,
 				}}
 			>
+				{/* Ground tile — absolutely positioned, centered, behind everything */}
+				<img
+					src={groundSrc}
+					alt=""
+					style={{
+						position: "absolute",
+						top: "50%",
+						left: "50%",
+						transform: "translate(-50%, -10%)",
+						width: 280,
+						height: "auto",
+						imageRendering: "pixelated",
+						opacity: 0.85,
+						zIndex: -1,
+						pointerEvents: "none",
+					}}
+				/>
 				{/* Comparison intent */}
 				{comparisonChallenge && (
 					<div
@@ -209,22 +226,9 @@ export function BattleScene() {
 					)}
 				</div>
 
-				{/* Ground tile — inside the group, perfectly centered, behind sprite */}
-				<img
-					src={groundSrc}
-					alt=""
-					style={{
-						width: 280,
-						height: "auto",
-						imageRendering: "pixelated",
-						opacity: 0.85,
-						marginTop: -40,
-						zIndex: -1,
-					}}
-				/>
 			</div>
 
-			{/* Hero group — emoji + name, center-aligned */}
+			{/* Hero group — sprite + name, center-aligned */}
 			<div
 				style={{
 					position: "absolute",
@@ -237,6 +241,23 @@ export function BattleScene() {
 					zIndex: 2,
 				}}
 			>
+				{/* Ground tile — absolutely positioned, centered, behind everything */}
+				<img
+					src={groundSrc}
+					alt=""
+					style={{
+						position: "absolute",
+						top: "50%",
+						left: "50%",
+						transform: "translate(-50%, -10%)",
+						width: 260,
+						height: "auto",
+						imageRendering: "pixelated",
+						opacity: 0.85,
+						zIndex: -1,
+						pointerEvents: "none",
+					}}
+				/>
 				<div style={{
 					transition: "transform 0.15s ease-out",
 					...(animState === "hero-attack" ? { transform: "translateX(80px) translateY(-20px)" } :
@@ -258,19 +279,6 @@ export function BattleScene() {
 					You
 				</div>
 
-				{/* Ground tile — inside the group, perfectly centered, behind sprite */}
-				<img
-					src={groundSrc}
-					alt=""
-					style={{
-						width: 260,
-						height: "auto",
-						imageRendering: "pixelated",
-						opacity: 0.85,
-						marginTop: -30,
-						zIndex: -1,
-					}}
-				/>
 			</div>
 
 			{/* Damage float */}
