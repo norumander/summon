@@ -1,6 +1,26 @@
 # Math Spire
 
-A math-combat RPG where kids practice arithmetic by battling enemies on branching dungeon maps. Built with React, Pixi.js, and Fastify.
+A math-combat RPG where kids practice arithmetic by battling enemies on branching dungeon maps.
+
+## TL;DR — Current State
+
+**Working now:**
+- Full game loop — ascensions with 3 branching maps each, fights, mystery rooms, bosses
+- Heart-based combat with math problem cards (addition, subtraction, missing addend, mixed)
+- Adaptive tutorial system (plays on first map of each ascension, adjusts depth to mastery)
+- Mastery and tier progression engine with spaced repetition
+- Error correction flow with model → lead → test scaffolding and audio narration
+- Google Sign-In auth with JWT sessions (HttpOnly cookies)
+- Placement test to determine starting tier
+- Server-side session sync and answer logging
+- 327 unit/integration tests, Biome lint clean
+
+**Not yet implemented:**
+- Pixi.js / GSAP rendering — battle scene uses HTML/CSS sprites (Pixi.js and GSAP are installed but unused)
+- `@pixi-engine/core` — workspace package exists with stubs, not imported by the game
+- Redis caching — ioredis is installed but unused
+- Server-side answer validation engine (TASK-014) — answer_log stores placeholder data
+- Some e2e tests skipped pending auth mock setup
 
 ## Quick Start
 
@@ -40,11 +60,11 @@ pnpm lint:fix       # Auto-fix lint issues
 | Layer | Technology |
 |-------|-----------|
 | Client | React 18 + Vite 6 |
-| Rendering | Pixi.js 8 + GSAP |
+| Rendering | HTML/CSS sprites (Pixi.js 8 + GSAP planned) |
 | State | Zustand 5 |
 | Server | Fastify 5 |
 | Database | PostgreSQL 16 (Drizzle ORM) |
-| Cache | Redis 7 (ioredis) |
+| Cache | Redis 7 (planned, not yet active) |
 | Auth | Google Sign-In + JWT |
 | Test | Vitest + Playwright |
 | Lint | Biome |
