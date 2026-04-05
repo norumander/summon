@@ -6,8 +6,10 @@
  * Battle screen lazy loaded for TTI optimization (PF-1).
  */
 
-import { Suspense, lazy } from "react";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { Suspense, lazy, useEffect } from "react";
+import { BrowserRouter, Route, Routes, useNavigate } from "react-router-dom";
+import { isEmbedded, sendReady, useBridgeToken, useBridgeToolHandler } from "./bridge.js";
+import { createToolHandlers } from "./bridge-handlers.js";
 import { AuthGuard } from "./components/AuthGuard.js";
 import { PauseMenu } from "./components/PauseMenu.js";
 import { SyncIndicator } from "./components/SyncIndicator.js";
@@ -19,15 +21,6 @@ import { OnboardingPage } from "./pages/OnboardingPage.js";
 import { PlacementOfferPage } from "./pages/PlacementOfferPage.js";
 import { PlacementPage } from "./pages/PlacementPage.js";
 import { SummaryPage } from "./pages/SummaryPage.js";
-
-/** Detect if we're running inside an iframe (e.g. ChatBridge sandboxed embed). */
-function isEmbedded(): boolean {
-	try {
-		return window.self !== window.top;
-	} catch {
-		return true; // Cross-origin restriction means we're in an iframe
-	}
-}
 
 /**
  * Wraps children in AuthGuard when running standalone.
@@ -59,9 +52,27 @@ function LoadingFallback() {
 	);
 }
 
-export function App() {
+/**
+ * Bridge integration for embedded mode.
+ * Must be rendered INSIDE BrowserRouter (needs useNavigate).
+ * Listens for tool invocations, accepts tokens, signals READY on mount.
+ */
+function BridgeProvider({ children }: { children: React.ReactNode }) {
+	const navigate = useNavigate();
+	useBridgeToken();
+	useBridgeToolHandler(createToolHandlers(navigate));
+
+	// Signal READY on mount so ChatBridge knows the iframe is loaded
+	useEffect(() => {
+		sendReady();
+	}, []);
+
+	return <>{children}</>;
+}
+
+function AppRoutes() {
 	return (
-		<BrowserRouter>
+		<>
 			<Routes>
 				{/* Public */}
 				<Route path="/" element={<LandingPage />} />
@@ -122,6 +133,20 @@ export function App() {
 			<PauseMenu />
 			<SyncIndicator />
 			<ToastContainer />
+		</>
+	);
+}
+
+export function App() {
+	return (
+		<BrowserRouter>
+			{isEmbedded() ? (
+				<BridgeProvider>
+					<AppRoutes />
+				</BridgeProvider>
+			) : (
+				<AppRoutes />
+			)}
 		</BrowserRouter>
 	);
 }

@@ -10,6 +10,7 @@
 
 import { SyncStatus } from "../../shared/index.js";
 import type { GameEvent } from "../../shared/schemas.js";
+import { getBridgeToken } from "../bridge.js";
 import type { GamePersistence } from "./persistence.js";
 
 const SYNC_ENDPOINT = "/api/v1/game/sync";
@@ -72,9 +73,17 @@ export class SyncManager {
 			const batch = entries.slice(0, MAX_BATCH_SIZE);
 			const events = batch.map((e) => e.event);
 
+			const headers: Record<string, string> = {
+				"Content-Type": "application/json",
+			};
+			const bridgeToken = getBridgeToken();
+			if (bridgeToken) {
+				headers["Authorization"] = `Bearer ${bridgeToken}`;
+			}
+
 			const response = await fetch(SYNC_ENDPOINT, {
 				method: "POST",
-				headers: { "Content-Type": "application/json" },
+				headers,
 				credentials: "include",
 				body: JSON.stringify({ events }),
 			});

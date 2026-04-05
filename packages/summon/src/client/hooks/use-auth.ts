@@ -1,12 +1,24 @@
 /**
  * Auth hook — manages authentication state and API calls.
  * DS-1: No auth tokens in localStorage. Cookies handled by server.
+ * When embedded in ChatBridge, Bearer token from bridge is used instead of cookies.
  */
 
 import { useCallback } from "react";
+import { getBridgeToken } from "../bridge.js";
 import { useGameStore } from "../state/game-store.js";
 
 const API_BASE = "/api/v1";
+
+/** Build headers with optional Bearer token for embedded mode. */
+function authHeaders(extra?: Record<string, string>): Record<string, string> {
+	const headers: Record<string, string> = { ...extra };
+	const bridgeToken = getBridgeToken();
+	if (bridgeToken) {
+		headers["Authorization"] = `Bearer ${bridgeToken}`;
+	}
+	return headers;
+}
 
 export function useAuth() {
 	const { isAuthenticated, isNewUser, setAuth, clearAuth } = useGameStore();
@@ -15,7 +27,7 @@ export function useAuth() {
 		async (idToken: string) => {
 			const response = await fetch(`${API_BASE}/auth/google`, {
 				method: "POST",
-				headers: { "Content-Type": "application/json" },
+				headers: authHeaders({ "Content-Type": "application/json" }),
 				credentials: "include",
 				body: JSON.stringify({ id_token: idToken }),
 			});
@@ -42,6 +54,7 @@ export function useAuth() {
 	const loginDemo = useCallback(async () => {
 		const response = await fetch(`${API_BASE}/auth/demo`, {
 			method: "POST",
+			headers: authHeaders(),
 			credentials: "include",
 		});
 
@@ -65,6 +78,7 @@ export function useAuth() {
 	const logout = useCallback(async () => {
 		await fetch(`${API_BASE}/auth/logout`, {
 			method: "POST",
+			headers: authHeaders(),
 			credentials: "include",
 		});
 		clearAuth();
@@ -73,6 +87,7 @@ export function useAuth() {
 	const checkSession = useCallback(async () => {
 		try {
 			const response = await fetch(`${API_BASE}/auth/session`, {
+				headers: authHeaders(),
 				credentials: "include",
 			});
 

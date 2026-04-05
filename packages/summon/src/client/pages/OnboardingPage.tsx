@@ -5,6 +5,7 @@
 
 import { type FormEvent, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { getBridgeToken } from "../bridge.js";
 import { useGameStore } from "../state/game-store.js";
 
 const AVATARS = [0, 1, 2, 3, 4, 5, 6, 7];
@@ -41,9 +42,17 @@ export function OnboardingPage() {
 
 		setSubmitting(true);
 		try {
+			const headers: Record<string, string> = {
+				"Content-Type": "application/json",
+			};
+			const bridgeToken = getBridgeToken();
+			if (bridgeToken) {
+				headers["Authorization"] = `Bearer ${bridgeToken}`;
+			}
+
 			const response = await fetch("/api/v1/users/me/profile", {
 				method: "PUT",
-				headers: { "Content-Type": "application/json" },
+				headers,
 				credentials: "include",
 				body: JSON.stringify({
 					display_name: trimmedName,
