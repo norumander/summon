@@ -4,7 +4,17 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Summon</title>
-    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script>
+      // Only load Google Sign-In when not in a sandboxed iframe
+      // (GSI accesses document.cookie which throws SecurityError without allow-same-origin)
+      if (window.self === window.top) {
+        var s = document.createElement('script');
+        s.src = 'https://accounts.google.com/gsi/client';
+        s.async = true;
+        s.defer = true;
+        document.head.appendChild(s);
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

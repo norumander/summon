@@ -22,6 +22,7 @@ export default defineConfig({
 		},
 	},
 	server: {
+		cors: true,
 		proxy: {
 			"/api": {
 				target: `http://localhost:${process.env.API_PORT ?? "3001"}`,

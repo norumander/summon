@@ -7,7 +7,7 @@
  */
 
 import { Suspense, lazy, useEffect } from "react";
-import { BrowserRouter, Route, Routes, useNavigate } from "react-router-dom";
+import { BrowserRouter, MemoryRouter, Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import { isEmbedded, sendReady, useBridgeToken, useBridgeToolHandler } from "./bridge.js";
 import { createToolHandlers } from "./bridge-handlers.js";
 import { AuthGuard } from "./components/AuthGuard.js";
@@ -75,7 +75,7 @@ function AppRoutes() {
 		<>
 			<Routes>
 				{/* Public */}
-				<Route path="/" element={<LandingPage />} />
+				<Route path="/" element={isEmbedded() ? <Navigate to="/home" replace /> : <LandingPage />} />
 				<Route path="/embed-auth" element={<EmbedAuthPage />} />
 
 				{/* Authenticated */}
@@ -138,15 +138,22 @@ function AppRoutes() {
 }
 
 export function App() {
-	return (
-		<BrowserRouter>
-			{isEmbedded() ? (
+	if (isEmbedded()) {
+		// MemoryRouter avoids History API (pushState) which is blocked in
+		// sandboxed iframes without allow-same-origin. Start at /home to
+		// skip the landing page (Google Sign-In crashes without cookies).
+		return (
+			<MemoryRouter initialEntries={["/home"]}>
 				<BridgeProvider>
 					<AppRoutes />
 				</BridgeProvider>
-			) : (
-				<AppRoutes />
-			)}
+			</MemoryRouter>
+		);
+	}
+
+	return (
+		<BrowserRouter>
+			<AppRoutes />
 		</BrowserRouter>
 	);
 }
