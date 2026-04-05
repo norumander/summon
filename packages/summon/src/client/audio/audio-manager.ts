@@ -26,8 +26,11 @@ export class AudioManager {
 
 	constructor(ctx?: AudioContext) {
 		this._ctx = ctx ?? null;
-		this._muted =
-			typeof localStorage !== "undefined" ? localStorage.getItem(MUTE_KEY) === "true" : false;
+		try {
+			this._muted = localStorage.getItem(MUTE_KEY) === "true";
+		} catch {
+			this._muted = false; // localStorage blocked in sandboxed iframes
+		}
 	}
 
 	/** Lazy AudioContext — created on first use (requires user interaction). */
@@ -41,8 +44,10 @@ export class AudioManager {
 	}
 	set muted(value: boolean) {
 		this._muted = value;
-		if (typeof localStorage !== "undefined") {
+		try {
 			localStorage.setItem(MUTE_KEY, String(value));
+		} catch {
+			// localStorage blocked in sandboxed iframes — mute state is in-memory only
 		}
 	}
 
