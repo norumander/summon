@@ -20,6 +20,15 @@ function authHeaders(extra?: Record<string, string>): Record<string, string> {
 	return headers;
 }
 
+/**
+ * Credentials mode for fetch calls.
+ * In embedded mode (Bearer auth), skip "include" — cookies don't work in
+ * sandboxed iframes and CORS blocks credentials:include with wildcard origin.
+ */
+function credentialsMode(): RequestCredentials | undefined {
+	return getBridgeToken() ? undefined : "include";
+}
+
 export function useAuth() {
 	const { isAuthenticated, isNewUser, setAuth, clearAuth } = useGameStore();
 
@@ -28,7 +37,7 @@ export function useAuth() {
 			const response = await fetch(`${API_BASE}/auth/google`, {
 				method: "POST",
 				headers: authHeaders({ "Content-Type": "application/json" }),
-				credentials: "include",
+				credentials: credentialsMode(),
 				body: JSON.stringify({ id_token: idToken }),
 			});
 
@@ -55,7 +64,7 @@ export function useAuth() {
 		const response = await fetch(`${API_BASE}/auth/demo`, {
 			method: "POST",
 			headers: authHeaders(),
-			credentials: "include",
+			credentials: credentialsMode(),
 		});
 
 		if (!response.ok) {
@@ -79,7 +88,7 @@ export function useAuth() {
 		await fetch(`${API_BASE}/auth/logout`, {
 			method: "POST",
 			headers: authHeaders(),
-			credentials: "include",
+			credentials: credentialsMode(),
 		});
 		clearAuth();
 	}, [clearAuth]);
@@ -88,7 +97,7 @@ export function useAuth() {
 		try {
 			const response = await fetch(`${API_BASE}/auth/session`, {
 				headers: authHeaders(),
-				credentials: "include",
+				credentials: credentialsMode(),
 			});
 
 			if (!response.ok) return false;

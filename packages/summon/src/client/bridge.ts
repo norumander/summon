@@ -157,10 +157,14 @@ export function useBridgeToolHandler(handlers: ToolHandlers): void {
 	}, []);
 }
 
+// Module-scope token store — sessionStorage/localStorage are blocked in
+// sandboxed iframes without allow-same-origin, so we use plain memory.
+let _bridgeToken: string | null = null;
+
 /**
  * React hook that listens for TOKEN_UPDATE messages from the parent.
  * Returns the current bridge token (or null if not yet received).
- * Also persists to sessionStorage for use by non-React code (fetch wrappers).
+ * Stores in module-scope variable for non-React code access via getBridgeToken().
  */
 export function useBridgeToken(): string | null {
 	const [token, setToken] = useState<string | null>(null);
@@ -174,8 +178,8 @@ export function useBridgeToken(): string | null {
 
 			const payload = msg.payload;
 			if (payload?.token) {
+				_bridgeToken = payload.token;
 				setToken(payload.token);
-				sessionStorage.setItem("bridge_token", payload.token);
 			}
 		};
 
@@ -190,11 +194,7 @@ export function useBridgeToken(): string | null {
 // Bridge token accessor for non-React code (fetch wrappers, sync manager)
 // ---------------------------------------------------------------------------
 
-/** Returns the current bridge token from sessionStorage, or null. */
+/** Returns the current bridge token from in-memory store, or null. */
 export function getBridgeToken(): string | null {
-	try {
-		return sessionStorage.getItem("bridge_token");
-	} catch {
-		return null;
-	}
+	return _bridgeToken;
 }

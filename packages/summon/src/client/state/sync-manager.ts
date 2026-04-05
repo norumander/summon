@@ -84,7 +84,7 @@ export class SyncManager {
 			const response = await fetch(SYNC_ENDPOINT, {
 				method: "POST",
 				headers,
-				credentials: "include",
+				...(bridgeToken ? {} : { credentials: "include" as const }),
 				body: JSON.stringify({ events }),
 			});
 

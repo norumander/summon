@@ -53,7 +53,7 @@ export function OnboardingPage() {
 			const response = await fetch("/api/v1/users/me/profile", {
 				method: "PUT",
 				headers,
-				credentials: "include",
+				...(bridgeToken ? {} : { credentials: "include" as const }),
 				body: JSON.stringify({
 					display_name: trimmedName,
 					avatar_index: avatar,
