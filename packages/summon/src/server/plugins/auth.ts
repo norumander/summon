@@ -113,11 +113,23 @@ export function clearAuthCookies(reply: FastifyReply): void {
 }
 
 /**
- * Auth middleware — extracts user from session cookie.
- * Attempts silent refresh if access token expired but refresh token is valid.
+ * Auth middleware — extracts user from Bearer token or session cookie.
+ * Bearer token is checked first (for embedded/iframe contexts where cookies aren't available).
+ * Falls back to cookie-based auth with silent refresh.
  * Sets request.user on success.
  */
 export async function authenticate(request: FastifyRequest, reply: FastifyReply): Promise<void> {
+	// Bearer token auth (for embedded/iframe contexts where cookies aren't available)
+	const authHeader = request.headers.authorization;
+	if (authHeader?.startsWith("Bearer ")) {
+		const token = authHeader.slice(7);
+		const user = verifyToken(token);
+		if (user) {
+			request.user = user;
+			return;
+		}
+	}
+
 	const accessToken = request.cookies[SESSION_COOKIE_NAME];
 	const refreshToken = request.cookies[REFRESH_COOKIE_NAME];
 
