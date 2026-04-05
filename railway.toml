@@ -1,0 +1,9 @@
+[build]
+buildCommand = "pnpm install && pnpm -r build && cd packages/summon && pnpm server:build"
+
+[deploy]
+startCommand = "cd packages/summon && node dist-server/server/index.js"
+healthcheckPath = "/api/v1/health"
+healthcheckTimeout = 10
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 3

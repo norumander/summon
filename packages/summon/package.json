@@ -13,6 +13,8 @@
 		"test:e2e": "playwright test",
 		"server:dev": "tsx watch src/server/index.ts",
 		"server:build": "tsc -p tsconfig.server.json",
+		"build:prod": "tsc -b && vite build && tsc -p tsconfig.server.json",
+		"start": "node dist-server/server/index.js",
 		"db:generate": "drizzle-kit generate",
 		"db:migrate": "drizzle-kit migrate",
 		"db:studio": "drizzle-kit studio"
@@ -21,6 +23,7 @@
 		"@fastify/cookie": "^11.0.0",
 		"@fastify/cors": "^10.0.0",
 		"@fastify/rate-limit": "^10.0.0",
+		"@fastify/static": "^9.0.0",
 		"@pixi-engine/core": "workspace:*",
 		"dotenv": "^17.3.1",
 		"drizzle-orm": "^0.38.0",

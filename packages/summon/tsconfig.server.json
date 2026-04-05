@@ -16,5 +16,6 @@
 			"@/*": ["./src/*"]
 		}
 	},
-	"include": ["src/server", "src/shared", "src/engine"]
+	"include": ["src/server", "src/shared", "src/engine"],
+	"exclude": ["**/*.test.ts", "**/__tests__/**"]
 }
