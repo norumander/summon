@@ -30,7 +30,14 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
 	// Plugins
 	await app.register(cookie);
 	await app.register(cors, {
-		origin: true,
+		origin: (origin, callback) => {
+			// Allow: no origin (server-to-server), "null" (sandboxed iframes), localhost dev
+			if (!origin || origin === "null" || origin.startsWith("http://localhost")) {
+				callback(null, true);
+			} else {
+				callback(null, false);
+			}
+		},
 		credentials: true,
 	});
 	await app.register(rateLimit, {

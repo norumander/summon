@@ -89,8 +89,8 @@ export async function registerAuthRoutes(app: FastifyInstance): Promise<void> {
 			displayName: user.displayName,
 		};
 
-		// Set HttpOnly cookies (DS-1)
-		setAuthCookies(reply, authUser);
+		// Set HttpOnly cookies (DS-1) and capture token for response body
+		const token = setAuthCookies(reply, authUser);
 
 		return reply.send({
 			success: true,
@@ -102,6 +102,7 @@ export async function registerAuthRoutes(app: FastifyInstance): Promise<void> {
 				grade_level: user.gradeLevel,
 			},
 			is_new_user: isNewUser,
+			token,
 		});
 	});
 
@@ -159,7 +160,7 @@ export async function registerAuthRoutes(app: FastifyInstance): Promise<void> {
 			displayName: user.displayName,
 		};
 
-		setAuthCookies(reply, authUser);
+		const token = setAuthCookies(reply, authUser);
 
 		return reply.send({
 			success: true,
@@ -171,6 +172,7 @@ export async function registerAuthRoutes(app: FastifyInstance): Promise<void> {
 				grade_level: user.gradeLevel,
 			},
 			is_new_user: isNewUser,
+			token,
 		});
 	});
 

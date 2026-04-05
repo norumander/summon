@@ -83,8 +83,8 @@ export function verifyToken(token: string): AuthUser | null {
 	}
 }
 
-/** Set auth cookies (HttpOnly, Secure in production). */
-export function setAuthCookies(reply: FastifyReply, user: AuthUser): void {
+/** Set auth cookies (HttpOnly, Secure in production). Returns the access token for inclusion in response body. */
+export function setAuthCookies(reply: FastifyReply, user: AuthUser): string {
 	const isProduction = process.env.NODE_ENV === "production";
 	const accessToken = createAccessToken(user);
 	const refreshToken = createRefreshToken(user);
@@ -104,6 +104,8 @@ export function setAuthCookies(reply: FastifyReply, user: AuthUser): void {
 		path: "/",
 		maxAge: JWT_REFRESH_EXPIRY_DAYS * 86400,
 	});
+
+	return accessToken;
 }
 
 /** Clear auth cookies. */
