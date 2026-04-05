@@ -12,6 +12,7 @@ import { AuthGuard } from "./components/AuthGuard.js";
 import { PauseMenu } from "./components/PauseMenu.js";
 import { SyncIndicator } from "./components/SyncIndicator.js";
 import { ToastContainer } from "./components/Toast.js";
+import { EmbedAuthPage } from "./pages/EmbedAuthPage.js";
 import { HomePage } from "./pages/HomePage.js";
 import { LandingPage } from "./pages/LandingPage.js";
 import { OnboardingPage } from "./pages/OnboardingPage.js";
@@ -64,6 +65,7 @@ export function App() {
 			<Routes>
 				{/* Public */}
 				<Route path="/" element={<LandingPage />} />
+				<Route path="/embed-auth" element={<EmbedAuthPage />} />
 
 				{/* Authenticated */}
 				<Route
