@@ -1,6 +1,8 @@
 /**
  * App Root — routing and layout.
  * Auth guard: no game content visible without authentication.
+ * When embedded in an iframe (e.g. ChatBridge), AuthGuard is skipped —
+ * auth is handled by the parent via bridge TOKEN_UPDATE messages.
  * Battle screen lazy loaded for TTI optimization (PF-1).
  */
 
@@ -16,6 +18,24 @@ import { OnboardingPage } from "./pages/OnboardingPage.js";
 import { PlacementOfferPage } from "./pages/PlacementOfferPage.js";
 import { PlacementPage } from "./pages/PlacementPage.js";
 import { SummaryPage } from "./pages/SummaryPage.js";
+
+/** Detect if we're running inside an iframe (e.g. ChatBridge sandboxed embed). */
+function isEmbedded(): boolean {
+	try {
+		return window.self !== window.top;
+	} catch {
+		return true; // Cross-origin restriction means we're in an iframe
+	}
+}
+
+/**
+ * Wraps children in AuthGuard when running standalone.
+ * Skips auth gate when embedded — the parent provides auth via postMessage.
+ */
+function ProtectedRoute({ children }: { children: React.ReactNode }) {
+	if (isEmbedded()) return <>{children}</>;
+	return <AuthGuard>{children}</AuthGuard>;
+}
 
 // Lazy load battle screen for code splitting (PF-1)
 const BattlePage = lazy(() =>
@@ -49,51 +69,51 @@ export function App() {
 				<Route
 					path="/onboarding"
 					element={
-						<AuthGuard>
+						<ProtectedRoute>
 							<OnboardingPage />
-						</AuthGuard>
+						</ProtectedRoute>
 					}
 				/>
 				<Route
 					path="/placement-offer"
 					element={
-						<AuthGuard>
+						<ProtectedRoute>
 							<PlacementOfferPage />
-						</AuthGuard>
+						</ProtectedRoute>
 					}
 				/>
 				<Route
 					path="/placement"
 					element={
-						<AuthGuard>
+						<ProtectedRoute>
 							<PlacementPage />
-						</AuthGuard>
+						</ProtectedRoute>
 					}
 				/>
 				<Route
 					path="/home"
 					element={
-						<AuthGuard>
+						<ProtectedRoute>
 							<HomePage />
-						</AuthGuard>
+						</ProtectedRoute>
 					}
 				/>
 				<Route
 					path="/battle"
 					element={
-						<AuthGuard>
+						<ProtectedRoute>
 							<Suspense fallback={<LoadingFallback />}>
 								<BattlePage />
 							</Suspense>
-						</AuthGuard>
+						</ProtectedRoute>
 					}
 				/>
 				<Route
 					path="/summary"
 					element={
-						<AuthGuard>
+						<ProtectedRoute>
 							<SummaryPage />
-						</AuthGuard>
+						</ProtectedRoute>
 					}
 				/>
 			</Routes>
