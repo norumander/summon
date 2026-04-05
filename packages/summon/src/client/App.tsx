@@ -9,6 +9,7 @@
 import { Suspense, lazy, useEffect } from "react";
 import { BrowserRouter, MemoryRouter, Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import { isEmbedded, sendReady, useBridgeToken, useBridgeToolHandler } from "./bridge.js";
+import { useAuth } from "./hooks/use-auth.js";
 import { createToolHandlers } from "./bridge-handlers.js";
 import { AuthGuard } from "./components/AuthGuard.js";
 import { PauseMenu } from "./components/PauseMenu.js";
@@ -59,8 +60,16 @@ function LoadingFallback() {
  */
 function BridgeProvider({ children }: { children: React.ReactNode }) {
 	const navigate = useNavigate();
-	useBridgeToken();
+	const token = useBridgeToken();
+	const { checkSession } = useAuth();
 	useBridgeToolHandler(createToolHandlers(navigate));
+
+	// When bridge token arrives, hydrate auth + game state from server
+	useEffect(() => {
+		if (token) {
+			checkSession();
+		}
+	}, [token, checkSession]);
 
 	// Signal READY on mount so ChatBridge knows the iframe is loaded
 	useEffect(() => {
